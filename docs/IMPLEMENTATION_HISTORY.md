@@ -17,9 +17,9 @@
 | G4 | Безопасно хранить учётные данные и сессии | Argon2id, opaque sessions, PostgreSQL, rotation/revocation и TTL | **PASS** в локальных lifecycle/regression тестах |
 | G5 | Защитить межсервисное взаимодействие | mTLS, workload identity, SAN/EKU, CRL validation и hardened DB TLS | **PARTIAL**: client workload revocation проверена; server certificate revocation/production PKI открыты |
 | G6 | Встроить PEP и интеграционный SDK | Edge, Orders PEP, Go SDK, gRPC/mTLS, final scoped read | **PASS** для локального E2E; orders repository остаётся synthetic in-memory |
-| G7 | Не выдавать данные без аудита и корректной деградации | Отдельный PDP/PEP audit, fsync/commit, fail-closed | **PARTIAL**: локальная регистрация работает; WORM/SIEM/device identity/retention не доказаны |
+| G7 | Не выдавать данные без аудита и корректной деградации | Отдельный PDP/PEP audit, synchronous group commit/fsync/commit, bounded backpressure, fail-closed | **PARTIAL**: локальная регистрация работает; WORM/SIEM/device identity/retention не доказаны |
 | G8 | Проверить код, гонки и негативные ветви | Unit/race, fuzz, mutation, SAST/SCA, coverage | **PARTIAL**: основные проверки прошли, coverage/review matrix не закрыты |
-| G9 | Проверить нагрузку, DAST, TLS и восстановление | Load/soak, ZAP, testssl, resilience | **PARTIAL**: 200 RPS нестабилен, 300 RPS провалился, TLS HIGH открыт |
+| G9 | Проверить нагрузку, DAST, TLS и восстановление | Load/soak, ZAP, testssl, resilience, durable PEP group commit | **PARTIAL**: новые 200/300 RPS local runs прошли; 30-minute soak после изменения не повторён, TLS HIGH открыт |
 | G10 | Контролировать зависимости, контейнеры и артефакты | Pinned tools, Trivy, Gitleaks, govulncheck, SBOM, hardened PostgreSQL | **PARTIAL**: локальные проверки есть; transitive license/БДУ review и signed provenance открыты |
 | G11 | Сдать исходное упражнение и воспроизводимый стенд | `make verify-local`, 3 исходных сценария, audit reconciliation | **PASS** для учебного задания; release gate не закрыт |
 | G12 | Подготовить промышленную эксплуатацию | Реальный оператор, PKI/СКЗИ, HA/DR, SIEM/WORM, внешняя оценка | **NOT RUN**; вне учебного задания |
@@ -35,9 +35,9 @@
 | G4 | JWT и локальный allow-cache | Opaque session с digest в PostgreSQL позволяет проверять актуальный revoke state и не полагаться на истечение самодостаточного токена. |
 | G5 | Ограничиться TLS или считать сертификат достаточным разрешением | mTLS устанавливает workload identity, а namespace/action/resource scope проверяется отдельно. Отзыв server certificate остаётся открытым, это не скрывается. |
 | G6 | Выполнять авторизацию только на публичном edge | PEP размещён в orders service рядом с бизнес-данными; edge не является единственной границей контроля. |
-| G7 | Асинхронный best-effort audit после отправки ответа | PEP делает append + `fsync` до release DTO; при отказе audit sink запрос закрывается fail-closed. |
+| G7 | Асинхронный best-effort audit после отправки ответа | PEP делает bounded group-commit append + `fsync` до release DTO; каждый запрос ждёт durable acknowledgement; при saturation/ошибке sink запрос закрывается fail-closed. |
 | G8 | Ограничиться happy-path unit tests | Добавлены race, integration, negative, mutation, bounded fuzz и статические проверки; при этом неполная coverage/branch matrix честно оставлена PARTIAL. |
-| G9 | Ослабить `fsync`, `synchronous_commit` или PDP timeout ради throughput | Durability и fail-closed семантика сохранены; нестабильные 200 RPS и провал 300 RPS отражены как открытая проблема, а не замаскированы. |
+| G9 | Ослабить `fsync`, `synchronous_commit` или PDP timeout ради throughput | Bounded synchronous group commit убрал измеренную сериализацию PEP audit без best-effort ack; 200/300 RPS прошли локальные 60-second checks. Production capacity и повторный 30-minute soak остаются открытыми. |
 | G10 | Использовать плавающие версии инструментов и публиковать только бинарный результат | Версии закреплены, формируется CycloneDX SBOM; независимая проверка лицензий/БДУ и signed provenance всё ещё требуются. |
 | G11 | Считать локальную приёмку доказательством production readiness | PASS присваивается только исходным учебным сценариям и локальным тестам; чистая машина, внешний review и production release gates остаются открытыми. |
 | G12 | Имитировать промышленную PKI/HA/DR без реального оператора и требований | G12 оставлен NOT RUN: такие решения требуют реальной модели угроз, правового scope, инфраструктуры и независимой оценки. |
@@ -120,7 +120,7 @@
 
 **Цель.** Сохранить различие между PDP decision и PEP enforcement и не выдавать защищённые данные, если обязательная регистрация не удалась.
 
-**Решения и реализация.** PDP audit записывается в транзакции БД до возврата ALLOW. PEP пишет отдельный JSONL event и делает `fsync` до отправки DTO. В событии есть request/decision IDs, service/stage, caller, actor (когда достоверно известен), action/outcome, resource/version, UTC timestamp и source IP provenance. Неполная запись, некорректный write count и fsync error переводят sink в unhealthy.
+**Решения и реализация.** PDP audit записывается в транзакции БД до возврата ALLOW. PEP пишет отдельный JSONL event через bounded queue и group commit: несколько событий могут объединяться в один append + `fsync`, но каждый вызов `Write` подтверждается только после успешной синхронизации batch. При заполнении очереди применяется backpressure с context cancellation; partial/zero/invalid write и fsync error переводят sink в unhealthy и отклоняют текущие и ожидающие запросы. В событии есть request/decision IDs, service/stage, caller, actor (когда достоверно известен), action/outcome, resource/version, UTC timestamp и source IP provenance.
 
 **Проверки.** Audit correlation, secret canaries, partial/zero write, fsync failure, restart с неполной последней строкой, PDP/PEP audit failure, отсутствие DTO при ошибке аудита.
 
@@ -130,15 +130,19 @@
 
 **Проверки, прошедшие локально.** Unit/race suites; `staticcheck`; `golangci-lint`; `gosec` (0 findings); `govulncheck` (не обнаружил известной уязвимости в проверенном dependency graph на момент сканирования); Gitleaks; Trivy FS; Buf/OpenAPI checks; SBOM; negative tool fixtures; audit-check tests; mutation tests; шесть bounded fuzz targets по 10 секунд.
 
-**Покрытие.** Внутренний ориентир ≥85% statements достигнут для `httpapi`, `grpcapi`, `dbconfig`, `identity`, `tlsutil`, Edge и PEP. Audit — 83.1%; auth service, PostgreSQL store и SDK ниже ориентира. Это проектная цель, не регуляторная метрика.
+**Покрытие.** Свежий `go test -cover ./...` от 28.12.2026: ≥85% statements у `httpapi` (94.3%), `grpcapi` (93.5%), Edge (95.8%), PEP (90.9%), audit (87.2%), `dbconfig` (92.0%), `identity` (92.9%), `tlsutil` (88.8%), timing (88.2%) и buildinfo (100%). Ниже внутреннего ориентира остаются `auth/password` (69.2%), auth service (65.8%), `httpx` (67.2%), `ratelimit` (82.8%), `secureid` (71.4%), SDK (69.8%) и dev-pki (63.8%). PostgreSQL store показывает 0.0% в этом standalone-запуске, поскольку DB-зависимые integration tests пропускаются без `AUTHZ_TEST_DATABASE_URL`; отдельно `make test-integration` прошёл. Утилиты/генерируемые пакеты без тестов не следует трактовать как покрытые. Это statement coverage, не branch coverage и не регуляторная метрика.
 
 **Открыто.** Независимое source/dataflow review, полная branch/coverage matrix и закрытие всех T/X/M не выполнены. Поэтому G8 остаётся PARTIAL.
 
 ## G9 — нагрузка, DAST, TLS и отказоустойчивость
 
-**Нагрузочные результаты.** Локальные профили 50/100/150/200 RPS на timing build прошли заданные пороги; профиль 300 RPS не прошёл: фактическая скорость 212.36 RPS, p95 1294.61 ms, p99 1328.43 ms, unexpected error rate 28.01%. Повторные post-CRL прогоны 200 RPS дали смешанную картину: v2/v5/v7 PASS, v3/v4/v6 FAIL. Поэтому повторяемая capacity 200 RPS не доказана. 30-минутный 100 RPS soak уложился в локальные пороги, но включал 55 drops и 31 unexpected response, в том числе 25 HTTP 503; причина burst не установлена.
+**Исторический baseline до group commit.** Локальные профили 50/100/150/200 RPS на timing build проходили в отдельных прогонах; профиль 300 RPS не прошёл: фактическая скорость 212.36 RPS, p95 1294.61 ms, p99 1328.43 ms, unexpected error rate 28.01%. Повторные post-CRL прогоны 200 RPS дали смешанную картину: v2/v5/v7 PASS, v3/v4/v6 FAIL. Эти результаты сохранены в evidence как baseline.
 
-**Диагностика.** В v7 PostgreSQL sampling: 60 snapshots, 13 WAL sync wait samples, 1 WAL write wait, 0 lock wait samples. `track_io_timing` и `track_wal_io_timing` были выключены, поэтому длительность WAL wait не измерена. Эти данные не доказывают root cause. Нельзя отключать `fsync`, `synchronous_commit` или ослаблять PEP audit ради latency.
+**Изменение и новые результаты.** PEP `FileSink` заменён на bounded single-writer group commit: очередь 512, batch до 64 событий, окно сбора 1 ms. Каждое событие получает успех только после `fsync` своего batch; saturation ограничен очередью/context, write/fsync failure fail-closed, graceful shutdown дренирует принятые события. На свежей сборке прошли pure 200 RPS (12000/12000, 199.98 RPS, p95 17.72 ms, 0 errors), mixed 200 RPS + 0.1 login RPS (12000/12000, p95 17.72 ms, 0 errors; login 6/6, p95 127.48 ms) и pure 300 RPS (18000/18000, 299.97 RPS, p95 17.11 ms, 0 errors). Строгая сверка mixed 200 + pure 300 дала 30000/30000 PEP↔PDP correlations и 0 orphan/unmatched rows.
+
+**Soak и ограничения.** Ранее выполненный 30-минутный 100 RPS soak прошёл локальный порог error rate, но содержал 55 drops и 31 unexpected response, включая 25 HTTP 503. Он не повторялся после group commit; G9 остаётся PARTIAL. 60-секундные local runs не доказывают production SLA, HA/cross-host capacity или regulator compliance.
+
+**Диагностика.** До изменения instrumented 200 RPS показал PEP `audit_lock_wait` mean 658.975 ms (mixed) и 764.112 ms (pure), при `audit_sync` около 5 ms; gRPC, PostgreSQL acquire/queries/commit были значительно быстрее. После group commit `audit_queue_wait` mean 1.600–1.737 ms, p95 upper ≤10 ms; fsync выполняется один раз на batch (1.31–1.92 events/fsync в этих тестах). В v7 PostgreSQL sampling ранее собрал 60 snapshots: 13 WAL sync wait, 1 WAL write wait, 0 lock wait; `track_io_timing` и `track_wal_io_timing` тогда были выключены. Нельзя отключать `fsync`, `synchronous_commit` или ослаблять PEP audit ради latency.
 
 **DAST/TLS.** ZAP ограничивался 7 импортированными URL и активным профилем из 5 правил; в результатах были информационные alerts, это не полный authenticated DAST. testssl после hardening показал 1 HIGH `cert_revocation`, 2 WARN, 43 INFO и 39 OK. HIGH остаётся открытым.
 

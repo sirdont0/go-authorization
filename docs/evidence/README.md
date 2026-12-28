@@ -10,6 +10,7 @@
 | [Authorization mutations](authorization-mutations.json) | Обнаружены искусственные удаления owner-check и в PDP, и в PEP | `make test-authorization-mutations` |
 | [Backup/restore](backup-restore.json) | Старый session token остаётся запрещён после восстановления БД; новый token работает | `make test-backup-restore` |
 | [PostgreSQL hardening](postgres-hardening.json) | Свежий кластер работает с непривилегированным UID, без capabilities и с read-only root filesystem | `make test-postgres-hardening` |
-| [Performance summary](performance-summary.json) | Успешные и неуспешные повторы 200 RPS, 30-минутный soak и провал 300 RPS | `scripts/load-local.py` и `evidence/performance-diagnostics-200-rps.json` |
+| [Performance summary](performance-summary.json) | Исторические неудачные повторы и новые успешные pure/mixed 200 RPS и pure 300 RPS после bounded group commit; отдельно отражён старый 30-минутный soak с ошибками | `scripts/load-local.py` и stage timing snapshots |
+| [Group-commit audit correlation](audit-group-commit.json) | 30 000 свежих PEP events сопоставлены с 30 000 committed PDP decisions; полный локальный history также проверен, 0 unexplained rows, 16 известных legacy fixtures классифицированы отдельно | `scripts/audit-check.py --baseline` и full-history run |
 
 Сводки намеренно не содержат credentials, client tokens, private keys, raw network captures, host-specific paths или персональные данные. Для новых прогонов обновляйте summary только после проверки соответствующего локального evidence и сохраняйте исходные raw artifacts вне Git.

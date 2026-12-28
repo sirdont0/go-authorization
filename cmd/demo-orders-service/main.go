@@ -29,7 +29,7 @@ func main() {
 	}
 }
 
-func run(logger *slog.Logger) error {
+func run(logger *slog.Logger) (runErr error) {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
@@ -90,7 +90,12 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return err
 	}
-	defer func() { _ = auditSink.Close() }()
+	defer func() {
+		if closeErr := auditSink.Close(); closeErr != nil {
+			logger.Error("PEP audit sink close failed", "error", closeErr)
+			runErr = errors.Join(runErr, closeErr)
+		}
+	}()
 	if err := timing.StartDebugServer(ctx, os.Getenv("AUTHZ_TIMING_LISTEN_ADDR"), nil, logger); err != nil {
 		return err
 	}

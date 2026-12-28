@@ -21,7 +21,7 @@ const (
 	PEPRequest
 	PEPGRPCCheck
 	PEPAuditMarshal
-	PEPAuditLockWait
+	PEPAuditQueueWait
 	PEPAuditWrite
 	PEPAuditSync
 	PDPGRPCHandler
@@ -47,7 +47,7 @@ var stageNames = [...]string{
 	"pep.request",
 	"pep.grpc_check",
 	"pep.audit_marshal",
-	"pep.audit_lock_wait",
+	"pep.audit_queue_wait",
 	"pep.audit_write",
 	"pep.audit_sync",
 	"pdp.grpc_handler",
@@ -144,6 +144,13 @@ func (r *Recorder) Start(stage Stage) Span {
 		return Span{}
 	}
 	return Span{recorder: r, stage: stage, started: time.Now()}
+}
+
+func (r *Recorder) Observe(stage Stage, elapsed time.Duration) {
+	if r == nil || !r.enabled.Load() || stage >= stageCount || elapsed < 0 {
+		return
+	}
+	r.record(stage, uint64(elapsed))
 }
 
 func (s Span) End() {

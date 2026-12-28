@@ -33,7 +33,7 @@ flowchart LR
     O -->|gRPC + mTLS, scoped Check| A
     A -->|sessions, policy, PDP audit| DB[(PostgreSQL)]
     O -->|owner/version-scoped read| R[(Synthetic in-memory order repository)]
-    O -->|append + fsync before DTO| PA[Local PEP audit JSONL]
+    O -->|bounded group append + fsync before DTO| PA[Local PEP audit JSONL]
 ```
 
 The auth service is authoritative for user sessions, workload identity, and policy decisions. The orders service owns order metadata and performs the final owner- and version-scoped read. A successful PDP response alone is not enough to release data: the PEP validates the decision binding, repeats the scoped read, writes its own audit event, and only then returns the DTO.
@@ -44,6 +44,7 @@ The auth service is authoritative for user sessions, workload identity, and poli
 - **Opaque server-side sessions, not self-contained JWTs.** Only a token digest is stored. Revocation and rotation are checked against PostgreSQL rather than relying on a local allow cache.
 - **Explicit deny-by-default policy.** The decision binds subject, workload, namespace, action, resource, and version. mTLS authenticates a workload; it does not grant every permission to that workload.
 - **Fail closed on dependencies and audit.** PDP, database, invalid decision, or PEP audit failure cannot produce a protected DTO.
+- **Durable group commit, not best-effort async audit.** PEP audit admission is bounded; concurrent events may share one append and `fsync`, but every request waits for its batch to sync before its DTO is released. Queue saturation, write failure, or sync failure cannot produce a protected DTO.
 - **Minimal scope.** The orders repository is synthetic and in-memory. No real customer onboarding, external identity provider, signing, financial-message processing, or financial execution is implemented.
 
 The rationale and alternatives are recorded in the [ADRs](docs/adr/), [threat model](THREAT_MODEL.md), and [implementation history](docs/IMPLEMENTATION_HISTORY.md).

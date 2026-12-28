@@ -1,10 +1,16 @@
 package timing
 
 import (
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"sync"
 	"testing"
+	"time"
 )
 
 func TestDisabledRecorderDoesNotRecord(t *testing.T) {
@@ -54,6 +60,26 @@ func TestRecorderConcurrentUpdates(t *testing.T) {
 	}
 }
 
+func TestObserveAndEnable(t *testing.T) {
+	r := NewRecorder(false)
+	r.Observe(PEPAuditQueueWait, time.Millisecond)
+	r.Enable()
+	r.Observe(PEPAuditQueueWait, 2*time.Millisecond)
+	r.Observe(PEPAuditQueueWait, -time.Millisecond)
+	r.Observe(stageCount, time.Millisecond)
+	var nilRecorder *Recorder
+	nilRecorder.Observe(PEPAuditQueueWait, time.Millisecond)
+
+	snapshot := r.Snapshot()
+	if !snapshot.Enabled || len(snapshot.Stages) != 1 {
+		t.Fatalf("unexpected observed snapshot: %+v", snapshot)
+	}
+	stage := snapshot.Stages[0]
+	if stage.Name != "pep.audit_queue_wait" || stage.Count != 1 || stage.TotalNS != uint64(2*time.Millisecond) {
+		t.Fatalf("unexpected queue-wait observation: %+v", stage)
+	}
+}
+
 func TestDebugAddressMustBeLoopback(t *testing.T) {
 	for _, address := range []string{"0.0.0.0:6060", "[::]:6060", "localhost:6060", "127.0.0.1", "127.0.0.1:0", "127.0.0.1:70000"} {
 		if err := validateLoopbackAddress(address); err == nil {
@@ -84,4 +110,72 @@ func TestDebugHandlerOnlyServesAggregateGET(t *testing.T) {
 			t.Errorf("timing response is cacheable: %v", recorder.Header())
 		}
 	}
+}
+
+func TestStartDebugServerLoopbackLifecycle(t *testing.T) {
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	address := listener.Addr().String()
+	if err := listener.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := StartDebugServer(context.Background(), "", nil, nil); err != nil {
+		t.Fatalf("empty address should disable debug server: %v", err)
+	}
+	if err := StartDebugServer(context.Background(), "0.0.0.0:6060", nil, nil); err == nil {
+		t.Fatal("accepted non-loopback debug address")
+	}
+	busy, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := StartDebugServer(context.Background(), busy.Addr().String(), nil, nil); err == nil {
+		_ = busy.Close()
+		t.Fatal("accepted an occupied debug address")
+	}
+	_ = busy.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	if err := StartDebugServer(ctx, address, func() map[string]any { return map[string]any{"fixture": "safe"} }, logger); err != nil {
+		cancel()
+		t.Fatal(err)
+	}
+	client := &http.Client{Timeout: time.Second}
+	deadline := time.Now().Add(time.Second)
+	var got Snapshot
+	for time.Now().Before(deadline) {
+		response, requestErr := client.Get("http://" + address + "/debug/timing")
+		if requestErr == nil {
+			decodeErr := json.NewDecoder(response.Body).Decode(&got)
+			_ = response.Body.Close()
+			if decodeErr != nil {
+				cancel()
+				t.Fatal(decodeErr)
+			}
+			if response.StatusCode == http.StatusOK {
+				break
+			}
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	cancel()
+	if !got.Enabled || got.Extra["fixture"] != "safe" {
+		t.Fatalf("debug server did not expose the expected aggregate snapshot: %+v", got)
+	}
+	if got.Stages == nil {
+		t.Fatal("debug server returned a nil stages list")
+	}
+	shutdownDeadline := time.Now().Add(time.Second)
+	for time.Now().Before(shutdownDeadline) {
+		response, requestErr := client.Get("http://" + address + "/debug/timing")
+		if requestErr != nil {
+			return
+		}
+		_ = response.Body.Close()
+		time.Sleep(5 * time.Millisecond)
+	}
+	t.Fatal("debug server did not stop after context cancellation")
 }

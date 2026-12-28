@@ -11,6 +11,7 @@
 |---|---|---|
 | `make verify-local` | **PASS**, exit 0 на локальном стенде | Source pipeline, PostgreSQL integration, DB TLS, E2E/audit reconciliation и live SDK workload. Два полноценных HA auth replicas не проверялись. |
 | `make check` | **PASS**, exit 0 | Pinned tools, Buf/OpenAPI contracts, gofmt, vet, unit/race, build, `go mod verify`, Staticcheck, golangci-lint, gosec (0 issues), govulncheck (known vulnerabilities не найдены в проверенном dependency graph), Gitleaks, Trivy FS, CycloneDX SBOM, negative tool fixtures и 7 audit-check tests. Родительская Git history не сканируется. |
+| `go test -cover ./...` | **PASS** | Statement coverage snapshot: audit 87.2%, PEP 90.9%, timing 88.2%, HTTP API 94.3%, gRPC API 93.5%, Edge 95.8%; несколько security-critical packages остаются ниже внутренней цели 85%. PostgreSQL integration tests в standalone-запуске пропускаются без test DB env; integration suite отдельно прошла. Полная branch matrix не закрыта. |
 | `make test-e2e` | **PASS** | Owner A→A/B→B: 200; anonymous/malformed/revoked: 401; cross-owner A→B/B→A: 404; foreign/missing response одинаков; minimal DTO; unsupported method 405; duplicate JSON 400; wrong Origin 403; spoofed identity и unauthorized workload отвергнуты. |
 | Свежая audit reconciliation | **PASS: 10/10** | 10 PEP events сопоставлены с 10 PDP rows; 2 allow, 4 denied, 4 unauthenticated; 0 orphan/unexplained rows. См. [sanitized assignment summary](verification-submission.json). |
 | `make test-integration` | **PASS** | Existing и clean isolated DB; owner/namespace/tenant/resource checks; runtime column ACL; запрет TEMP; session TTL/revocation; immutable revoke semantics; concurrent rotation; repeated migration. |
@@ -22,13 +23,13 @@
 | `make test-postgres-hardening` | **PASS** | Fresh cluster: UID 70, effective capabilities 0, `no-new-privileges`, read-only rootfs, network `none`, две непривилегированные роли, 0 role memberships. См. [summary](evidence/postgres-hardening.json). |
 | `make fuzz` | **PASS, bounded** | 6 targets по 10 s / 4 workers: strict JSON, opaque token, cookie, route, decision binding, Protobuf CheckRequest. Длительная corpus campaign и полный coverage gate не закрыты. |
 | Edge boundary / origin fuzz | **PASS в указанном scope** | Canonical HTTPS origin, duplicate Origin rejection, Host normalization, strip spoofed proxy identity/client-IP/cert headers; live smoke и fuzz выполнены. Не заменяет внешний gateway assessment. |
-| PEP audit sink | **PASS в локальном scope** | Partial/zero/invalid write и fsync failure переводят sink в unhealthy; неполная последняя строка отклоняется; `/healthz` деградирует. Package coverage 83.1%; WORM и multi-process locking отсутствуют. |
+| PEP audit sink | **PASS в локальном scope** | Bounded queue/group commit; каждый `Write` подтверждается только после fsync batch. Partial/zero/invalid write, fsync failure, queue saturation и graceful drain проверены; shutdown flush сохраняет предел batch size. Audit package — 87.2% statement coverage. WORM и multi-process locking отсутствуют. |
 
 ## 2. Нагрузка и деградация
 
 Локальные ориентиры нагрузочного скрипта: p95 ≤150 ms, p99 ≤400 ms, unexpected response rate <1%, ноль успешных cross-owner DTO. Это экспериментальные пороги, не SLA и не нормативные требования. Профиль в основном состоит из синтетических GET через Edge → PEP → gRPC PDP → PostgreSQL; login/Argon2 находится вне timed phase.
 
-### Timing ramp: 50–300 RPS
+### Исторический timing ramp до group commit: 50–300 RPS
 
 | Target | Actual RPS | p95 / p99, ms | Unexpected errors | Итог |
 |---:|---:|---:|---:|---|
@@ -38,7 +39,7 @@
 | 200 | 199.97 | 57.99 / 74.20 | 0% | **PASS в этом прогоне** |
 | 300 | 212.36 | 1294.61 / 1328.43 | 28.01% | **FAIL** — целевая скорость не достигнута, хвостовая latency и ошибки неприемлемы |
 
-### Повторные post-CRL прогоны на 200 RPS
+### Исторические повторные post-CRL прогоны на 200 RPS (до group commit)
 
 | Run | Actual RPS | p95 / p99, ms | Completed / scheduled | Unexpected errors | Итог |
 |---|---:|---:|---:|---:|---|
@@ -49,17 +50,41 @@
 | v6 | 187.73 | 1491.13 / 1803.21 | 11410 / 12000 | 4.92% | **FAIL** |
 | v7 | 199.99 | 21.25 / 38.14 | 12000 / 12000 | 0% | **PASS** |
 
-**Вывод:** нельзя заявлять устойчивую capacity 200 RPS: успешные и неуспешные повторы чередуются. 300 RPS не выдержан. Успешные v2/v5/v7 не отменяют провальные v3/v4/v6.
+**Исторический вывод:** до изменения PEP audit writer повторные результаты были нестабильными: v2/v5/v7 проходили, v3/v4/v6 проваливались; отдельный 300 RPS прогон не достиг цели. Эти результаты сохранены как baseline, а не скрыты.
+
+### Повторная проверка после bounded synchronous group commit
+
+Новый writer использует отдельный поток, bounded queue (512 ожидающих записей), batch до 64 событий и окно сбора 1 ms. Успех каждого `Write` возвращается только после `fsync` batch, содержащего это событие. После admission отмена HTTP context не прерывает ожидание durable result; до admission context cancellation освобождает слот. При saturation применяется bounded backpressure; write/fsync error poison-ит sink и отклоняет текущие и ожидающие запросы. Graceful close перестаёт принимать новые записи и синхронно дренирует уже принятые.
+
+| Profile | Completed / scheduled | Actual RPS | p50 / p95 / p99, ms | Unexpected errors | Login | Result |
+|---|---:|---:|---:|---:|---|---|
+| Pure 200 RPS × 60 s | 12000 / 12000 | 199.98 | 12.92 / 17.72 / 19.40 | 0% | — | **PASS** |
+| Mixed 200 RPS × 60 s | 12000 / 12000 | 199.98 | 13.18 / 17.72 / 19.51 | 0% | 6/6, p95 127.48 ms | **PASS** |
+| Pure 300 RPS × 60 s | 18000 / 18000 | 299.97 | 11.99 / 17.11 / 19.64 | 0% | — | **PASS** |
+
+Stage timing для PEP audit:
+
+| Profile | Audit events | Queue wait mean / p95 upper, ms | fsync batches | Events / fsync | fsync mean, ms |
+|---|---:|---:|---:|---:|---:|
+| Pure 200 | 12000 | 1.618 / ≤10 | 9193 | 1.305 | 4.803 |
+| Mixed 200 | 12000 | 1.600 / ≤10 | 9153 | 1.311 | 4.839 |
+| Pure 300 | 18000 | 1.737 / ≤10 | 9377 | 1.920 | 4.946 |
+
+Строгая audit reconciliation для mixed 200 + pure 300: **30000/30000** PEP events сопоставлены с committed PDP rows; 10000 allow, 10000 denied, 10000 unauthenticated, 0 unavailable, 0 orphan/unmatched. См. [обезличенную сводку](evidence/audit-group-commit.json) и [performance summary](evidence/performance-summary.json).
+
+Дополнительно полный local-history audit check завершился PASS: 449897 PEP events, 449055 correlated, 842 unavailable; 16 unmatched PDP rows распознаны как старые direct-store/grpcurl fixtures (15 + 1), 0 unexplained PDP rows. Этот legacy-aware итог не подменяет строгую fresh-run сверку выше.
 
 ### 30-минутный soak на 100 RPS
 
 Фактически 99.97 RPS за 1800 s; 179945 из 180000 запросов завершены; p95/p99 17.58/41.73 ms. По локальному порогу error rate 0.0478%, поэтому формальный результат тестового скрипта — PASS. Но прогон **не был безошибочным**: 55 запросов dropped, 31 unexpected response, включая 25 HTTP 503. Для этих 25 `pdp_unavailable` событий найден committed PDP row; audit reconciliation показала 179920 correlated events, 25 unavailable-with-committed-decision и 0 orphan/unexplained rows. Причина краткого burst и оставшихся 6 unexpected responses не установлена.
 
-### Диагностика 200 RPS
+### Диагностика до и после group commit
 
-В v7 PostgreSQL sampling собрал 60 snapshots: 13 WAL sync wait samples, 1 WAL write wait sample, 0 lock wait samples. Средний CPU по наблюдению: auth 9.97%, orders 6.62%, edge 4.47%. `track_io_timing` и `track_wal_io_timing` были выключены, поэтому длительность WAL waits не измерена. Редкие CRL stack samples и отдельный быстрый `FileSink.Sync()` microbenchmark не доказывают root cause. **Причина секундных latency spikes не установлена.**
+В instrumented baseline до group commit PEP `audit_lock_wait` составлял в среднем 658.975 ms (mixed) и 764.112 ms (pure), тогда как сам `fsync` занимал около 5 ms; gRPC, pgx acquire и SQL stages были на порядки быстрее. Это локализовало head-of-line queue в сериализованном PEP audit writer, который удерживал mutex во время `fsync`. После изменения очередь измеряется отдельно: mean 1.600–1.737 ms, p95 upper ≤10 ms; 12000–18000 событий проходят через 9153–9377 fsync batches. `audit_write`/`audit_sync` timing теперь считают batches, а `audit_queue_wait` — отдельные события.
 
-`fsync=on`, `synchronous_commit=on` и PDP timeout 300 ms не ослаблялись. Не отключать durable audit или PostgreSQL durability ради прохождения нагрузочного теста. Следующие измерения: low-overhead per-stage timing для edge proxy, PEP append/sync, gRPC client/server, pgx acquire, SQL/commit/WAL и mixed login/load.
+Исторический PostgreSQL sampling v7 собрал 60 snapshots: 13 WAL sync wait samples, 1 WAL write wait sample, 0 lock wait samples. `track_io_timing` и `track_wal_io_timing` были выключены, поэтому длительность WAL waits в том прогоне не измерена. Предыдущий 30-минутный 100 RPS soak содержал drops/503 и пока не повторялся после group commit.
+
+`fsync=on`, `synchronous_commit=on` и PDP timeout 300 ms не ослаблялись. Результаты 200/300 RPS относятся только к 60-секундному synthetic single-host стенду: они не являются production SLA, HA/cross-host capacity или регуляторным доказательством. Следующий нагрузочный шаг — повторить 30-минутный soak после group commit, затем проверить restart/crash recovery на отдельном disposable audit file и повторяемость на Linux deployment profile.
 
 Подробная обезличенная сводка: [performance-summary.json](evidence/performance-summary.json).
 
@@ -90,7 +115,7 @@ Pinned tools: Staticcheck 0.8.2, golangci-lint 2.16.0, gosec 2.31.0, govulncheck
 | G2 | Контракты/архитектура реализованы, contract checks **PASS** | Независимое architecture review открыто |
 | G3–G7 | Основные компоненты и local core scenarios **PASS** | Business repository synthetic/in-memory; device identity, WORM/retention, managed PKI и HA не доказаны |
 | G8 | **PARTIAL** | Independent review, полная branch/coverage matrix и все T/X/M не закрыты; несколько security-critical packages ниже 85% coverage target |
-| G9 | **PARTIAL** | 200 RPS нестабилен; 300 RPS FAIL; root cause, mixed login/load и gRPC/resource profiling открыты; TLS HIGH открыт |
+| G9 | **PARTIAL** | Pure/mixed 200 RPS и pure 300 RPS прошли по 60 s на local timing build; 30-minute soak после изменения ещё не повторён, production/HA capacity не доказана, TLS HIGH открыт |
 | G10 | **PARTIAL** | Independent license/БДУ review и signed provenance не выполнены |
 | G11 | **PASS для исходного учебного задания** | Full release gate, clean-machine reproduction и external review открыты |
 | G12 | **NOT RUN** | Внешняя production/legal/crypto/certification/HA/DR оценка не проводилась |

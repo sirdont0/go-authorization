@@ -8,19 +8,108 @@
     "successful_cross_owner_dto": 0
   },
   "timing_ramp": [
-    {"target_rps": 50, "actual_rps": 50.01, "p95_ms": 14.41, "p99_ms": 16.44, "unexpected_error_rate_percent": 0, "result": "PASS"},
-    {"target_rps": 100, "actual_rps": 100.00, "p95_ms": 11.15, "p99_ms": 13.00, "unexpected_error_rate_percent": 0, "result": "PASS"},
-    {"target_rps": 150, "actual_rps": 149.99, "p95_ms": 13.45, "p99_ms": 257.48, "unexpected_error_rate_percent": 0.0556, "result": "PASS"},
-    {"target_rps": 200, "actual_rps": 199.97, "p95_ms": 57.99, "p99_ms": 74.20, "unexpected_error_rate_percent": 0, "result": "PASS"},
-    {"target_rps": 300, "actual_rps": 212.36, "p95_ms": 1294.61, "p99_ms": 1328.43, "unexpected_error_rate_percent": 28.0056, "result": "FAIL"}
+    {
+      "target_rps": 50,
+      "actual_rps": 50.01,
+      "p95_ms": 14.41,
+      "p99_ms": 16.44,
+      "unexpected_error_rate_percent": 0,
+      "result": "PASS"
+    },
+    {
+      "target_rps": 100,
+      "actual_rps": 100.0,
+      "p95_ms": 11.15,
+      "p99_ms": 13.0,
+      "unexpected_error_rate_percent": 0,
+      "result": "PASS"
+    },
+    {
+      "target_rps": 150,
+      "actual_rps": 149.99,
+      "p95_ms": 13.45,
+      "p99_ms": 257.48,
+      "unexpected_error_rate_percent": 0.0556,
+      "result": "PASS"
+    },
+    {
+      "target_rps": 200,
+      "actual_rps": 199.97,
+      "p95_ms": 57.99,
+      "p99_ms": 74.2,
+      "unexpected_error_rate_percent": 0,
+      "result": "PASS"
+    },
+    {
+      "target_rps": 300,
+      "actual_rps": 212.36,
+      "p95_ms": 1294.61,
+      "p99_ms": 1328.43,
+      "unexpected_error_rate_percent": 28.0056,
+      "result": "FAIL"
+    }
   ],
   "repeated_200_rps_runs": [
-    {"run": "v2", "actual_rps": 199.99, "p95_ms": 12.23, "p99_ms": 18.26, "completed": 12000, "scheduled": 12000, "unexpected_error_rate_percent": 0, "result": "PASS"},
-    {"run": "v3", "actual_rps": 193.54, "p95_ms": 1137.75, "p99_ms": 1499.96, "completed": 11744, "scheduled": 12000, "unexpected_error_rate_percent": 2.1333, "result": "FAIL"},
-    {"run": "v4", "actual_rps": 189.91, "p95_ms": 1076.88, "p99_ms": 1099.62, "completed": 11547, "scheduled": 12000, "unexpected_error_rate_percent": 3.775, "result": "FAIL"},
-    {"run": "v5", "actual_rps": 199.97, "p95_ms": 18.65, "p99_ms": 38.78, "completed": 12000, "scheduled": 12000, "unexpected_error_rate_percent": 0, "result": "PASS"},
-    {"run": "v6", "actual_rps": 187.73, "p95_ms": 1491.13, "p99_ms": 1803.21, "completed": 11410, "scheduled": 12000, "unexpected_error_rate_percent": 4.9167, "result": "FAIL"},
-    {"run": "v7", "actual_rps": 199.99, "p95_ms": 21.25, "p99_ms": 38.14, "completed": 12000, "scheduled": 12000, "unexpected_error_rate_percent": 0, "result": "PASS"}
+    {
+      "run": "v2",
+      "actual_rps": 199.99,
+      "p95_ms": 12.23,
+      "p99_ms": 18.26,
+      "completed": 12000,
+      "scheduled": 12000,
+      "unexpected_error_rate_percent": 0,
+      "result": "PASS"
+    },
+    {
+      "run": "v3",
+      "actual_rps": 193.54,
+      "p95_ms": 1137.75,
+      "p99_ms": 1499.96,
+      "completed": 11744,
+      "scheduled": 12000,
+      "unexpected_error_rate_percent": 2.1333,
+      "result": "FAIL"
+    },
+    {
+      "run": "v4",
+      "actual_rps": 189.91,
+      "p95_ms": 1076.88,
+      "p99_ms": 1099.62,
+      "completed": 11547,
+      "scheduled": 12000,
+      "unexpected_error_rate_percent": 3.775,
+      "result": "FAIL"
+    },
+    {
+      "run": "v5",
+      "actual_rps": 199.97,
+      "p95_ms": 18.65,
+      "p99_ms": 38.78,
+      "completed": 12000,
+      "scheduled": 12000,
+      "unexpected_error_rate_percent": 0,
+      "result": "PASS"
+    },
+    {
+      "run": "v6",
+      "actual_rps": 187.73,
+      "p95_ms": 1491.13,
+      "p99_ms": 1803.21,
+      "completed": 11410,
+      "scheduled": 12000,
+      "unexpected_error_rate_percent": 4.9167,
+      "result": "FAIL"
+    },
+    {
+      "run": "v7",
+      "actual_rps": 199.99,
+      "p95_ms": 21.25,
+      "p99_ms": 38.14,
+      "completed": 12000,
+      "scheduled": 12000,
+      "unexpected_error_rate_percent": 0,
+      "result": "PASS"
+    }
   ],
   "soak_100_rps_30m": {
     "actual_rps": 99.97,
@@ -35,5 +124,158 @@
     "unexpected_error_rate_percent": 0.0478,
     "result": "PASS_BY_LOCAL_SCRIPT_THRESHOLD_WITH_RECORDED_ERRORS"
   },
-  "conclusion": "Repeatable 200 RPS capacity is not accepted: three of six post-CRL repeats failed. The 300 RPS profile failed. The soak met the local script threshold but was not error-free. Root cause of latency spikes remains unresolved; fsync, synchronous_commit, and PDP timeout were not weakened."
+  "conclusion": "Pre-group-commit repeats showed intermittent 200 RPS failures and a 300 RPS failure. After bounded synchronous group commit, pure and mixed 200 RPS plus pure 300 RPS each passed a 60-second local run with zero unexpected errors. The 30-minute 100 RPS soak with recorded drops has not been repeated after this change. These results do not establish production capacity; fsync, synchronous_commit, and PDP timeout were not weakened.",
+  "group_commit_followup": {
+    "captured_on": "2026-12-28",
+    "implementation": {
+      "queue_capacity": 512,
+      "max_batch_size": 64,
+      "max_batch_delay_ms": 1,
+      "durability": "each Write waits for successful fsync of the batch containing its event; no success is returned before sync",
+      "backpressure": "bounded queue; caller context can cancel before admission; accepted events are drained on graceful close",
+      "failure": "write or sync failure poisons the sink and fails the current batch plus queued requests"
+    },
+    "runs": {
+      "pure_200_rps": {
+        "target_rps": 200,
+        "duration_seconds": 60,
+        "scheduled": 12000,
+        "completed": 12000,
+        "actual_rps": 199.98,
+        "p50_ms": 12.92,
+        "p95_ms": 17.72,
+        "p99_ms": 19.4,
+        "unexpected_error_rate_percent": 0.0,
+        "client_queue_p95_ms": 2.4,
+        "service_p50_ms": 11.61,
+        "service_p95_ms": 16.04,
+        "service_p99_ms": 17.64,
+        "result": "PASS"
+      },
+      "mixed_200_rps_with_login": {
+        "target_rps": 200,
+        "duration_seconds": 60,
+        "scheduled": 12000,
+        "completed": 12000,
+        "actual_rps": 199.98,
+        "p50_ms": 13.18,
+        "p95_ms": 17.72,
+        "p99_ms": 19.51,
+        "unexpected_error_rate_percent": 0.0,
+        "client_queue_p95_ms": 2.42,
+        "service_p50_ms": 11.76,
+        "service_p95_ms": 16.1,
+        "service_p99_ms": 17.62,
+        "result": "PASS",
+        "login_load": {
+          "scheduled": 6,
+          "completed": 6,
+          "p50_ms": 126.74,
+          "p95_ms": 127.48,
+          "outcomes": {
+            "ok": 6
+          }
+        }
+      },
+      "pure_300_rps": {
+        "target_rps": 300,
+        "duration_seconds": 60,
+        "scheduled": 18000,
+        "completed": 18000,
+        "actual_rps": 299.97,
+        "p50_ms": 11.99,
+        "p95_ms": 17.11,
+        "p99_ms": 19.64,
+        "unexpected_error_rate_percent": 0.0,
+        "client_queue_p95_ms": 1.65,
+        "service_p50_ms": 11.19,
+        "service_p95_ms": 15.91,
+        "service_p99_ms": 18.49,
+        "result": "PASS"
+      }
+    },
+    "pep_audit_timing": {
+      "pure_200_rps": {
+        "events": 12000,
+        "queue_wait": {
+          "count": 12000,
+          "mean_ms": 1.618,
+          "p95_upper_ms": 10
+        },
+        "append_batch": {
+          "count": 9193,
+          "mean_ms": 0.058,
+          "p95_upper_ms": 0.1
+        },
+        "fsync_batch": {
+          "count": 9193,
+          "mean_ms": 4.803,
+          "p95_upper_ms": 10
+        },
+        "average_events_per_fsync": 1.305
+      },
+      "mixed_200_rps_with_login": {
+        "events": 12000,
+        "queue_wait": {
+          "count": 12000,
+          "mean_ms": 1.6,
+          "p95_upper_ms": 10
+        },
+        "append_batch": {
+          "count": 9153,
+          "mean_ms": 0.056,
+          "p95_upper_ms": 0.1
+        },
+        "fsync_batch": {
+          "count": 9153,
+          "mean_ms": 4.839,
+          "p95_upper_ms": 10
+        },
+        "average_events_per_fsync": 1.311
+      },
+      "pure_300_rps": {
+        "events": 18000,
+        "queue_wait": {
+          "count": 18000,
+          "mean_ms": 1.737,
+          "p95_upper_ms": 10
+        },
+        "append_batch": {
+          "count": 9377,
+          "mean_ms": 0.056,
+          "p95_upper_ms": 0.1
+        },
+        "fsync_batch": {
+          "count": 9377,
+          "mean_ms": 4.946,
+          "p95_upper_ms": 10
+        },
+        "average_events_per_fsync": 1.92
+      }
+    },
+    "historical_pre_group_commit_bottleneck": {
+      "mixed_200_rps_audit_mutex_wait_mean_ms": 658.975,
+      "pure_200_rps_audit_mutex_wait_mean_ms": 764.112,
+      "mixed_200_rps_audit_sync_mean_ms": 5.007,
+      "pure_200_rps_audit_sync_mean_ms": 5.069
+    },
+    "interpretation": "All three post-change 60-second local runs passed the configured script thresholds. The previous instrumented runs showed hundreds of milliseconds of serialized audit mutex wait; after group commit, queue wait is approximately 1.6–1.7 ms mean. These synthetic single-host results are not a production SLA or capacity guarantee. The earlier 30-minute 100 RPS soak with drops has not yet been repeated after this change.",
+    "audit_correlation": {
+      "fresh_mixed_200_plus_pure_300": {
+        "pep_events": 30000,
+        "correlated": 30000,
+        "unavailable": 0,
+        "orphan_or_unmatched": 0,
+        "result": "PASS"
+      },
+      "full_local_history": {
+        "pep_events": 449897,
+        "correlated": 449055,
+        "unavailable": 842,
+        "legacy_unmatched_pdp_rows": 16,
+        "unexplained_pdp_rows": 0,
+        "result": "PASS_WITH_LEGACY_FIXTURES_CLASSIFIED"
+      }
+    }
+  }
 }
