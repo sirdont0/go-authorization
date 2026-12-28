@@ -140,6 +140,9 @@ check: tools-check contracts-check docs-check fmt-check vet test race build mod-
 	@echo 'PASS: source security pipeline completed; runtime/release gates are separate.'
 
 .PHONY: audit-check test-audit-check evidence postgres-image-check verify-local test-acceptance
+.PHONY: verify
+verify: verify-local
+
 verify-local:
 	$(MAKE) -j1 check test-integration test-db-tls test-acceptance test-sdk-live
 	@echo 'PASS: local assignment acceptance; extended and production gates are separate.'

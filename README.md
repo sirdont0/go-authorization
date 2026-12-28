@@ -1,10 +1,20 @@
-# Order Confirmation Authorization
+# Go Authorization
 
-[![CI](https://github.com/sirdont0/order-confirmation-authorization/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sirdont0/order-confirmation-authorization/actions/workflows/ci.yml)
+[![CI](https://github.com/sirdont0/go-authorization/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sirdont0/go-authorization/actions/workflows/ci.yml)
 
-Security-first Go reference implementation for one narrow workflow: **allow an authenticated client to read the confirmation view of their own synthetic order**. The project was built for a technical assignment based on Bank of Russia Regulation 757-P, clauses 1.10–1.11.
+Учебный Go-сервис: **аутентифицированный клиент может открыть экран подтверждения только своего поручения**. Сценарий опирается на пункты 1.10–1.11 Положения Банка России № 757-П.
 
-> **Status:** educational, local-only reference implementation. The three assignment scenarios pass on the synthetic stack. Extended security and performance gates are only partially closed. This is not a production authentication provider and does not establish regulatory compliance, EAL/OUD 4, or certified cryptographic protection.
+> **Статус:** учебный локальный стенд. Три сценария задания проверены на синтетических данных. Расширенные проверки безопасности и производительности закрыты частично. Это не промышленный сервис авторизации и не подтверждение нормативного соответствия или сертификации.
+
+## Обзор модуля
+
+| Раздел | Как начать |
+| --- | --- |
+| Запуск | `make tools`, затем `make run` |
+| Проверка | `make verify` при запущенном локальном стенде |
+| Документация | [Спецификация](SPEC.md) · [Указатель](docs/README.md) |
+
+**Модули:** Go Authorization · [Go MPC Signing](https://github.com/sirdont0/go-mpc-signing) · [Go Sepolia Ledger](https://github.com/sirdont0/go-sepolia-ledger)
 
 ## Assignment scope
 
