@@ -19,7 +19,7 @@
 | G6 | Встроить PEP и интеграционный SDK | Edge, Orders PEP, Go SDK, gRPC/mTLS, final scoped read | **PASS** для локального E2E; orders repository остаётся synthetic in-memory |
 | G7 | Не выдавать данные без аудита и корректной деградации | Отдельный PDP/PEP audit, synchronous group commit/fsync/commit, bounded backpressure, fail-closed | **PARTIAL**: локальная регистрация работает; WORM/SIEM/device identity/retention не доказаны |
 | G8 | Проверить код, гонки и негативные ветви | Unit/race, fuzz, mutation, SAST/SCA, coverage | **PARTIAL**: основные проверки прошли, coverage/review matrix не закрыты |
-| G9 | Проверить нагрузку, DAST, TLS и восстановление | Load/soak, ZAP, testssl, resilience, durable PEP group commit | **PARTIAL**: новые 200/300 RPS local runs прошли; 30-minute soak после изменения не повторён, TLS HIGH открыт |
+| G9 | Проверить нагрузку, DAST, TLS и восстановление | Load/soak, ZAP, testssl, resilience, durable PEP group commit | **PARTIAL**: 100 RPS × 30 min после group commit и 200/300 RPS local runs прошли пороги; TLS HIGH и production/HA gates открыты |
 | G10 | Контролировать зависимости, контейнеры и артефакты | Pinned tools, Trivy, Gitleaks, govulncheck, SBOM, hardened PostgreSQL | **PARTIAL**: локальные проверки есть; transitive license/БДУ review и signed provenance открыты |
 | G11 | Сдать исходное упражнение и воспроизводимый стенд | `make verify-local`, 3 исходных сценария, audit reconciliation | **PASS** для учебного задания; release gate не закрыт |
 | G12 | Подготовить промышленную эксплуатацию | Реальный оператор, PKI/СКЗИ, HA/DR, SIEM/WORM, внешняя оценка | **NOT RUN**; вне учебного задания |
@@ -37,7 +37,7 @@
 | G6 | Выполнять авторизацию только на публичном edge | PEP размещён в orders service рядом с бизнес-данными; edge не является единственной границей контроля. |
 | G7 | Асинхронный best-effort audit после отправки ответа | PEP делает bounded group-commit append + `fsync` до release DTO; каждый запрос ждёт durable acknowledgement; при saturation/ошибке sink запрос закрывается fail-closed. |
 | G8 | Ограничиться happy-path unit tests | Добавлены race, integration, negative, mutation, bounded fuzz и статические проверки; при этом неполная coverage/branch matrix честно оставлена PARTIAL. |
-| G9 | Ослабить `fsync`, `synchronous_commit` или PDP timeout ради throughput | Bounded synchronous group commit убрал измеренную сериализацию PEP audit без best-effort ack; 200/300 RPS прошли локальные 60-second checks. Production capacity и повторный 30-minute soak остаются открытыми. |
+| G9 | Ослабить `fsync`, `synchronous_commit` или PDP timeout ради throughput | Bounded synchronous group commit убрал измеренную сериализацию PEP audit без best-effort ack; 100 RPS × 30 min и 200/300 RPS прошли локальные пороги. Production capacity, HA и TLS revocation остаются открытыми. |
 | G10 | Использовать плавающие версии инструментов и публиковать только бинарный результат | Версии закреплены, формируется CycloneDX SBOM; независимая проверка лицензий/БДУ и signed provenance всё ещё требуются. |
 | G11 | Считать локальную приёмку доказательством production readiness | PASS присваивается только исходным учебным сценариям и локальным тестам; чистая машина, внешний review и production release gates остаются открытыми. |
 | G12 | Имитировать промышленную PKI/HA/DR без реального оператора и требований | G12 оставлен NOT RUN: такие решения требуют реальной модели угроз, правового scope, инфраструктуры и независимой оценки. |
@@ -134,13 +134,17 @@
 
 **Открыто.** Независимое source/dataflow review, полная branch/coverage matrix и закрытие всех T/X/M не выполнены. Поэтому G8 остаётся PARTIAL.
 
+**Дополнительные regression tests от 28.12.2026.** Усилены негативные и boundary cases для Argon2id inputs/parameters, login cancellation/hash-slot admission, idempotent synthetic seed fixtures, rotation preexisting session cookie, strict JSON (duplicate/unknown/nested malformed input), bounded rate limiter, opaque ID canonical encoding и SDK deny/unauthenticated response handling. Полные unit и race suites прошли; это улучшает regression coverage, но не заменяет branch/coverage matrix и независимое review.
+
 ## G9 — нагрузка, DAST, TLS и отказоустойчивость
 
 **Исторический baseline до group commit.** Локальные профили 50/100/150/200 RPS на timing build проходили в отдельных прогонах; профиль 300 RPS не прошёл: фактическая скорость 212.36 RPS, p95 1294.61 ms, p99 1328.43 ms, unexpected error rate 28.01%. Повторные post-CRL прогоны 200 RPS дали смешанную картину: v2/v5/v7 PASS, v3/v4/v6 FAIL. Эти результаты сохранены в evidence как baseline.
 
 **Изменение и новые результаты.** PEP `FileSink` заменён на bounded single-writer group commit: очередь 512, batch до 64 событий, окно сбора 1 ms. Каждое событие получает успех только после `fsync` своего batch; saturation ограничен очередью/context, write/fsync failure fail-closed, graceful shutdown дренирует принятые события. На свежей сборке прошли pure 200 RPS (12000/12000, 199.98 RPS, p95 17.72 ms, 0 errors), mixed 200 RPS + 0.1 login RPS (12000/12000, p95 17.72 ms, 0 errors; login 6/6, p95 127.48 ms) и pure 300 RPS (18000/18000, 299.97 RPS, p95 17.11 ms, 0 errors). Строгая сверка mixed 200 + pure 300 дала 30000/30000 PEP↔PDP correlations и 0 orphan/unmatched rows.
 
-**Soak и ограничения.** Ранее выполненный 30-минутный 100 RPS soak прошёл локальный порог error rate, но содержал 55 drops и 31 unexpected response, включая 25 HTTP 503. Он не повторялся после group commit; G9 остаётся PARTIAL. 60-секундные local runs не доказывают production SLA, HA/cross-host capacity или regulator compliance.
+**Post-group-commit soak, 28.12.2026.** Повторный 100 RPS × 1800 s завершил 180000/180000 запросов (100.0 RPS), p50/p95/p99 12.14/16.07/18.62 ms, service p95 12.92 ms, client queue p95 4.61 ms, dropped = 0. Harness дал PASS при error rate 0.00222%; четыре дополнительных 401 совпали с абсолютным session TTL 30 min, потому что тест не обновляет статические cookies. Unauthorized success и invalid protected response — 0. Login load в этом прогоне выключен. Сводка и full-history audit correlation опубликованы в `docs/evidence/`.
+
+**Audit/timing.** После soak full-history checker прошёл на 629897 PEP events: 629055 correlated, 842 unavailable (55 с committed PDP decision, 787 без него), 16 старых unmatched PDP fixture rows классифицированы, 0 unexplained PDP rows. На 180000 новых запросов timing deltas показывают 180000 PEP requests и 179804 fsync batches; mean PEP audit queue wait 1.259 ms (p95 upper ≤2 ms), audit write 0.089 ms, fsync 4.170 ms (p95 upper ≤5 ms, p99 upper ≤10 ms). Эти локальные значения не являются production SLA. 60-second и 30-minute single-host runs не доказывают HA/cross-host capacity или regulator compliance.
 
 **Диагностика.** До изменения instrumented 200 RPS показал PEP `audit_lock_wait` mean 658.975 ms (mixed) и 764.112 ms (pure), при `audit_sync` около 5 ms; gRPC, PostgreSQL acquire/queries/commit были значительно быстрее. После group commit `audit_queue_wait` mean 1.600–1.737 ms, p95 upper ≤10 ms; fsync выполняется один раз на batch (1.31–1.92 events/fsync в этих тестах). В v7 PostgreSQL sampling ранее собрал 60 snapshots: 13 WAL sync wait, 1 WAL write wait, 0 lock wait; `track_io_timing` и `track_wal_io_timing` тогда были выключены. Нельзя отключать `fsync`, `synchronous_commit` или ослаблять PEP audit ради latency.
 
@@ -150,7 +154,7 @@
 
 ## G10 — supply chain и артефакты
 
-**Выполнено.** Exact versions и module sums tools; go.mod verification; SAST/SCA/secrets scan; Trivy source/config/secret scan; CycloneDX module SBOM; hardened PostgreSQL image. Fresh cluster проверен: UID 70, effective capabilities 0, `no-new-privileges`, read-only rootfs, network `none`, две непривилегированные роли, 0 role memberships.
+**Выполнено.** Exact versions и module sums tools; go.mod verification; SAST/SCA/secrets scan; Trivy source/config/secret scan; CycloneDX module SBOM с `-licenses -test`; hardened PostgreSQL image. Автоматически определены лицензии 12 external components текущего Go package graph (4 MIT, 6 BSD-3-Clause, 2 Apache-2.0); полный resolved module graph содержит 51 entry и не прошёл индивидуальный legal review. У собственного модуля нет `LICENSE`, поэтому открытая лицензия не подразумевается. Fresh cluster проверен: UID 70, effective capabilities 0, `no-new-privileges`, read-only rootfs, network `none`, две непривилегированные роли, 0 role memberships.
 
 **Открыто.** Независимый review лицензий транзитивных зависимостей и БДУ, production SBOM per release, signed provenance/attestation и release artifact reproducibility. Локальный SBOM не является подписанным provenance.
 

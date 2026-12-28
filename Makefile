@@ -134,7 +134,7 @@ trivy:
 
 sbom:
 	mkdir -p evidence
-	$(TOOL) $(BIN)/cyclonedx-gomod mod -json -output evidence/go.mod.cdx.json
+	$(TOOL) $(BIN)/cyclonedx-gomod mod -licenses -test -json -output evidence/go.mod.cdx.json
 
 check: tools-check contracts-check docs-check fmt-check vet test race build mod-verify staticcheck lint gosec vuln secrets trivy sbom tools-smoke test-audit-check
 	@echo 'PASS: source security pipeline completed; runtime/release gates are separate.'

@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "scope": "full local history (legacy fixtures classified)",
+  "pep_events": 629897,
+  "correlated": 629055,
+  "allow": 209698,
+  "denied": 209654,
+  "unauthenticated": 209703,
+  "unavailable_without_decision": 842,
+  "unavailable_with_committed_pdp": 55,
+  "unavailable_without_committed_pdp": 787,
+  "legacy_direct_store_fixture_shaped": 15,
+  "legacy_direct_grpcurl_fixture": 1,
+  "unexplained_pdp_without_pep": 0,
+  "pdp_rows_for_orders": 629126,
+  "pdp_rows_without_matching_pep_event": 16
+}

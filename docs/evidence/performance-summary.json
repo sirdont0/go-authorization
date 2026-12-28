@@ -124,7 +124,28 @@
     "unexpected_error_rate_percent": 0.0478,
     "result": "PASS_BY_LOCAL_SCRIPT_THRESHOLD_WITH_RECORDED_ERRORS"
   },
-  "conclusion": "Pre-group-commit repeats showed intermittent 200 RPS failures and a 300 RPS failure. After bounded synchronous group commit, pure and mixed 200 RPS plus pure 300 RPS each passed a 60-second local run with zero unexpected errors. The 30-minute 100 RPS soak with recorded drops has not been repeated after this change. These results do not establish production capacity; fsync, synchronous_commit, and PDP timeout were not weakened.",
+  "post_group_commit_soak_100_rps_30m": {
+    "actual_rps": 100.0,
+    "duration_seconds": 1800.01,
+    "completed": 180000,
+    "scheduled": 180000,
+    "dropped": 0,
+    "p50_ms": 12.14,
+    "p95_ms": 16.07,
+    "p99_ms": 18.62,
+    "service_p95_ms": 12.92,
+    "client_queue_p95_ms": 4.61,
+    "unexpected_error_rate_percent": 0.00222,
+    "http_200": 59998,
+    "http_404": 59998,
+    "http_401": 60004,
+    "unauthorized_success": 0,
+    "invalid_protected_response": 0,
+    "login_load_rps": 0.0,
+    "expected_expiry_note": "Four additional HTTP 401 responses coincided with the 30-minute absolute session TTL because the harness keeps static session cookies for the full run; they are consistent with fail-closed expiry, not successful unauthorized access. The harness counts them as unexpected_response because it does not refresh test sessions.",
+    "result": "PASS_BY_LOCAL_SCRIPT_THRESHOLD_WITH_EXPECTED_TTL_BOUNDARY_RESPONSES"
+  },
+  "conclusion": "Pre-group-commit repeats showed intermittent 200 RPS failures and a 300 RPS failure. After bounded synchronous group commit, pure and mixed 200 RPS plus pure 300 RPS passed 60-second local runs. A post-group-commit 30-minute 100 RPS soak then completed 180000/180000 requests at 100 RPS with p95/p99 16.07/18.62 ms and zero drops; four additional HTTP 401 responses coincided with the 30-minute absolute session TTL, and login load was disabled. These synthetic single-host results do not establish production capacity; fsync, synchronous_commit, and PDP timeout were not weakened.",
   "group_commit_followup": {
     "captured_on": "2026-12-28",
     "implementation": {
@@ -259,7 +280,7 @@
       "mixed_200_rps_audit_sync_mean_ms": 5.007,
       "pure_200_rps_audit_sync_mean_ms": 5.069
     },
-    "interpretation": "All three post-change 60-second local runs passed the configured script thresholds. The previous instrumented runs showed hundreds of milliseconds of serialized audit mutex wait; after group commit, queue wait is approximately 1.6–1.7 ms mean. These synthetic single-host results are not a production SLA or capacity guarantee. The earlier 30-minute 100 RPS soak with drops has not yet been repeated after this change.",
+    "interpretation": "All three post-change 60-second local runs passed the configured script thresholds. A post-group-commit 30-minute 100 RPS soak also completed 180000/180000 requests with zero drops; four additional HTTP 401 responses coincided with the 30-minute absolute session TTL because the harness does not refresh its static test cookies. The previous instrumented runs showed hundreds of milliseconds of serialized audit mutex wait; after group commit, queue wait is approximately 1.6–1.7 ms mean in 200/300 RPS profiles and 1.26 ms in the 100 RPS soak. These synthetic single-host results are not a production SLA or capacity guarantee.",
     "audit_correlation": {
       "fresh_mixed_200_plus_pure_300": {
         "pep_events": 30000,
@@ -269,9 +290,11 @@
         "result": "PASS"
       },
       "full_local_history": {
-        "pep_events": 449897,
-        "correlated": 449055,
+        "pep_events": 629897,
+        "correlated": 629055,
         "unavailable": 842,
+        "unavailable_with_committed_pdp": 55,
+        "unavailable_without_committed_pdp": 787,
         "legacy_unmatched_pdp_rows": 16,
         "unexplained_pdp_rows": 0,
         "result": "PASS_WITH_LEGACY_FIXTURES_CLASSIFIED"

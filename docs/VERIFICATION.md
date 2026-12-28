@@ -72,19 +72,25 @@ Stage timing для PEP audit:
 
 Строгая audit reconciliation для mixed 200 + pure 300: **30000/30000** PEP events сопоставлены с committed PDP rows; 10000 allow, 10000 denied, 10000 unauthenticated, 0 unavailable, 0 orphan/unmatched. См. [обезличенную сводку](evidence/audit-group-commit.json) и [performance summary](evidence/performance-summary.json).
 
-Дополнительно полный local-history audit check завершился PASS: 449897 PEP events, 449055 correlated, 842 unavailable; 16 unmatched PDP rows распознаны как старые direct-store/grpcurl fixtures (15 + 1), 0 unexplained PDP rows. Этот legacy-aware итог не подменяет строгую fresh-run сверку выше.
+После 30-минутного soak полный local-history audit check завершился PASS: **629897 PEP events**, **629055 correlated**, 842 unavailable (55 с committed PDP decision, 787 без committed PDP decision); 16 unmatched PDP rows распознаны как старые direct-store/grpcurl fixtures (15 + 1), **0 unexplained PDP rows**. Это legacy-aware full-history сверка, а не отдельный fresh-only baseline для soak. См. [post-soak audit correlation](evidence/audit-correlation-post-soak-20261228.json).
 
 ### 30-минутный soak на 100 RPS
 
-Фактически 99.97 RPS за 1800 s; 179945 из 180000 запросов завершены; p95/p99 17.58/41.73 ms. По локальному порогу error rate 0.0478%, поэтому формальный результат тестового скрипта — PASS. Но прогон **не был безошибочным**: 55 запросов dropped, 31 unexpected response, включая 25 HTTP 503. Для этих 25 `pdp_unavailable` событий найден committed PDP row; audit reconciliation показала 179920 correlated events, 25 unavailable-with-committed-decision и 0 orphan/unexplained rows. Причина краткого burst и оставшихся 6 unexpected responses не установлена.
+**Исторический прогон до group commit:** 179945/180000 запросов, 55 dropped и 31 unexpected response, включая 25 HTTP 503. Для 25 `pdp_unavailable` событий был найден committed PDP row; причина оставшихся 6 ответов не установлена. Это сохранённый baseline, а не результат текущей версии writer.
+
+**Повтор после group commit, 28.12.2026:** 180000/180000 запросов за 1800.01 s, ровно 100 RPS; p50/p95/p99 — **12.14/16.07/18.62 ms**, service p50/p95/p99 — 10.16/12.92/15.29 ms, client queue p95 — 4.61 ms. `unexpected_error_rate` — 0.00222% (4/180000), формальный результат harness — **PASS**; dropped = 0, unauthorized success = 0, invalid protected response = 0. Фактические статусы: 59998 × 200, 59998 × 404, 60004 × 401.
+
+Четыре дополнительных 401 пришлись на границу 30-минутного теста: тест использует статические session cookies, а абсолютный `SESSION_TTL` стенда равен 30 минутам. Harness пометил эти ответы как `unexpected_response`, поскольку не обновляет тестовые сессии; это согласуется с ожидаемым fail-closed expiry, а не с успешным доступом. Отдельный login load в этом прогоне был выключен (`login_load.configured_rps = 0`), поэтому его не считаем нагрузочно проверенным здесь.
+
+Server timing deltas для этих 180000 запросов: edge request mean 9.80 ms, edge/backend round trip 9.70 ms, PDP handler 3.30 ms, PEP request 9.39 ms, PEP gRPC check 3.73 ms; audit queue wait 1.26 ms (p95 upper ≤2 ms), audit write 0.089 ms, audit fsync 4.17 ms (p95 upper ≤5 ms, p99 upper ≤10 ms); PostgreSQL commit mean 0.92 ms (p95 upper ≤2 ms, p99 upper ≤5 ms). `audit_write`/`audit_sync` считаются по batches: 179804 batches для 180000 PEP events. Полная локальная timing snapshot сохранена в ignored `evidence/`; обезличенная сводка: [post-group-commit soak JSON](evidence/post-group-commit-soak-100-rps-20261228.json).
 
 ### Диагностика до и после group commit
 
 В instrumented baseline до group commit PEP `audit_lock_wait` составлял в среднем 658.975 ms (mixed) и 764.112 ms (pure), тогда как сам `fsync` занимал около 5 ms; gRPC, pgx acquire и SQL stages были на порядки быстрее. Это локализовало head-of-line queue в сериализованном PEP audit writer, который удерживал mutex во время `fsync`. После изменения очередь измеряется отдельно: mean 1.600–1.737 ms, p95 upper ≤10 ms; 12000–18000 событий проходят через 9153–9377 fsync batches. `audit_write`/`audit_sync` timing теперь считают batches, а `audit_queue_wait` — отдельные события.
 
-Исторический PostgreSQL sampling v7 собрал 60 snapshots: 13 WAL sync wait samples, 1 WAL write wait sample, 0 lock wait samples. `track_io_timing` и `track_wal_io_timing` были выключены, поэтому длительность WAL waits в том прогоне не измерена. Предыдущий 30-минутный 100 RPS soak содержал drops/503 и пока не повторялся после group commit.
+Исторический PostgreSQL sampling v7 собрал 60 snapshots: 13 WAL sync wait samples, 1 WAL write wait sample, 0 lock wait samples. `track_io_timing` и `track_wal_io_timing` были выключены, поэтому длительность WAL waits в том прогоне не измерена. 30-минутный soak после group commit теперь выполнен; следующий шаг — crash/restart recovery на отдельном disposable audit file и повторяемость на Linux deployment profile.
 
-`fsync=on`, `synchronous_commit=on` и PDP timeout 300 ms не ослаблялись. Результаты 200/300 RPS относятся только к 60-секундному synthetic single-host стенду: они не являются production SLA, HA/cross-host capacity или регуляторным доказательством. Следующий нагрузочный шаг — повторить 30-минутный soak после group commit, затем проверить restart/crash recovery на отдельном disposable audit file и повторяемость на Linux deployment profile.
+`fsync=on`, `synchronous_commit=on` и PDP timeout 300 ms не ослаблялись. Результаты 100/200/300 RPS относятся только к synthetic single-host стенду: они не являются production SLA, HA/cross-host capacity или регуляторным доказательством. Следующие нагрузочные шаги — проверить restart/crash recovery на отдельном disposable audit file, повторяемость на Linux deployment profile и поведение на целевом production envelope.
 
 Подробная обезличенная сводка: [performance-summary.json](evidence/performance-summary.json).
 
@@ -102,7 +108,7 @@ Stage timing для PEP audit:
 
 ### Toolchain и PostgreSQL image
 
-Pinned tools: Staticcheck 0.8.2, golangci-lint 2.16.0, gosec 2.31.0, govulncheck 1.11.0, Gitleaks 8.30.1, Buf 1.76.0, Trivy 0.77.0, CycloneDX GoMod 1.12.0. Проверены module sums, negative fixtures и локальный SBOM. Trivy scan выбранного PostgreSQL 18.7 hardened image не нашёл HIGH/CRITICAL vulnerabilities на момент сканирования. Это snapshot, который нужно повторять при обновлении образа.
+Pinned tools: Staticcheck 0.8.2, golangci-lint 2.16.0, gosec 2.31.0, govulncheck 1.11.0, Gitleaks 8.30.1, Buf 1.76.0, Trivy 0.77.0, CycloneDX GoMod 1.12.0. `make sbom` performs license detection (`-licenses -test`) and records it as CycloneDX evidence, not asserted legal conclusions. The current imported Go package graph has 12 external components with detected licenses (4 MIT, 6 BSD-3-Clause, 2 Apache-2.0); the resolved module graph has 51 entries, so this is not a complete review of every transitive module. See [dependency license detection](evidence/dependency-license-detection.md). Trivy scan выбранного PostgreSQL 18.7 hardened image не нашёл HIGH/CRITICAL vulnerabilities на момент сканирования. Это snapshot, который нужно повторять при обновлении образа.
 
 **Открыто:** независимый review лицензий транзитивных зависимостей и БДУ, production SBOM per release, signed provenance/attestation и проверка воспроизводимости релизного артефакта.
 
@@ -115,7 +121,7 @@ Pinned tools: Staticcheck 0.8.2, golangci-lint 2.16.0, gosec 2.31.0, govulncheck
 | G2 | Контракты/архитектура реализованы, contract checks **PASS** | Независимое architecture review открыто |
 | G3–G7 | Основные компоненты и local core scenarios **PASS** | Business repository synthetic/in-memory; device identity, WORM/retention, managed PKI и HA не доказаны |
 | G8 | **PARTIAL** | Independent review, полная branch/coverage matrix и все T/X/M не закрыты; несколько security-critical packages ниже 85% coverage target |
-| G9 | **PARTIAL** | Pure/mixed 200 RPS и pure 300 RPS прошли по 60 s на local timing build; 30-minute soak после изменения ещё не повторён, production/HA capacity не доказана, TLS HIGH открыт |
+| G9 | **PARTIAL** | Pure/mixed 200 RPS, pure 300 RPS и post-group-commit soak 100 RPS × 30 min прошли локальные пороги; четыре ответа 401 совпали с границей абсолютного TTL сессии; production/HA capacity не доказана, TLS HIGH открыт |
 | G10 | **PARTIAL** | Independent license/БДУ review и signed provenance не выполнены |
 | G11 | **PASS для исходного учебного задания** | Full release gate, clean-machine reproduction и external review открыты |
 | G12 | **NOT RUN** | Внешняя production/legal/crypto/certification/HA/DR оценка не проводилась |

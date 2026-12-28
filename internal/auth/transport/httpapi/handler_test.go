@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"crypto/x509"
@@ -296,6 +297,37 @@ func TestLoginValidationSuccessAndFailures(t *testing.T) {
 		if i == 1 && got.Header().Get("Retry-After") != "60" {
 			t.Fatalf("Retry-After = %q, want 60", got.Header().Get("Retry-After"))
 		}
+	}
+}
+
+func TestLoginRotatesPreexistingSessionCookie(t *testing.T) {
+	repo := &fakeRepository{user: passwordFixture(t)}
+	h := newTestHandler(t, repo, service.Options{SessionTTL: time.Minute, HashConcurrency: 1, LoginLimit: 10, LoginWindow: time.Minute}, nil)
+	oldToken, err := secureid.NewOpaqueToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	request := trustedRequest(http.MethodPost, "/v1/login", loginBody("client-a", "correct horse battery"))
+	request.Header.Set("Content-Type", "application/json")
+	request.AddCookie(&http.Cookie{Name: "session", Value: oldToken, Secure: true, HttpOnly: true, SameSite: http.SameSiteStrictMode})
+	response := serve(h, request)
+	if response.Code != http.StatusNoContent {
+		t.Fatalf("login with a preexisting cookie status=%d, want 204", response.Code)
+	}
+	cookies := response.Result().Cookies()
+	if len(cookies) != 1 || cookies[0].Name != "session" || cookies[0].Value == "" || cookies[0].Value == oldToken {
+		t.Fatalf("login did not replace the preexisting session token: %+v", cookies)
+	}
+	newDigest, err := secureid.DigestOpaqueToken(cookies[0].Value)
+	if err != nil {
+		t.Fatalf("new session cookie is not a valid opaque token: %v", err)
+	}
+	oldDigest, err := secureid.DigestOpaqueToken(oldToken)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(newDigest, repo.lastDigest) || bytes.Equal(oldDigest, repo.lastDigest) || repo.lastSubjectID != "subject-a" {
+		t.Fatal("login must persist the digest of a fresh token bound to the authenticated subject")
 	}
 }
 
