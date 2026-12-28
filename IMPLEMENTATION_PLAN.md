@@ -4,32 +4,19 @@
 
 ## 1. Deliverables и архитектура
 
-Два Go binary/container, отдельная auth PostgreSQL DB, собственный orders repository, доверенный demo edge с same-origin HTTPS, private mTLS gRPC. Versioned contracts и Go SDK для интеграции, evidence pack для обоих компонентов. Не строить полный IAM, production mesh, админку политик, payment execution, KYC или внешние финансовые интеграции. Главный инвариант: ни один защищённый DTO не выдан без verified session, authorized workload, policy check, финального owner/version scoped lookup и обязательной регистрации.
+Реализация разделена на два backend Go-сервиса — `auth-service` (session/authentication/PDP) и `demo-orders-service` (orders/PEP) — и отдельный browser-facing `demo-edge` binary с same-origin HTTPS. Auth state хранится в отдельной PostgreSQL DB; учебные поручения находятся в собственном synthetic in-memory repository. Backend PEP→PDP взаимодействует по private mTLS gRPC. Для интеграции подготовлены versioned contracts и Go SDK, для проверки — evidence pack. Не строить полный IAM, production mesh, админку политик, payment execution, KYC или внешние финансовые интеграции. Главный инвариант: ни один защищённый DTO не выдан без verified session, authorized workload, policy check, финального owner/version scoped lookup и обязательной регистрации.
 
-Предлагаемая структура (один Go module для начальной разработки, два независимых build targets; выделить SDK module при реальной публикации, не раньше):
-```text
-task-1-authorization/
-  cmd/auth-service/
-  cmd/demo-orders-service/
-  internal/auth/{identity,session,policy,registry,audit}/
-  internal/orders/{repository,pep,audit}/
-  internal/platform/{config,transport,observability}/
-  api/proto/authz/v1/
-  api/openapi/
-  sdk/go/authz/
-  migrations/auth/
-  deploy/{compose,edge,pki}/
-  tests/{integration,e2e,security,load,chaos}/
-  scripts/
-  docs/{adr,requirements,security,operations}/
-  evidence/  # generated, sanitized; no secrets
-  Makefile
-  go.mod
-  go.sum
-  README.md
-  SECURITY.md
-```
-Запрещены import orders business model в auth и общий repository, direct DB cross-access, hidden route bypass. Dependency boundary проверяется по go list и review. Runtime configs separate, local Compose isolated. Не менять родительский go.mod, соседние проекты и родительский Git; не публиковать проект без разрешения.
+**Фактический local runtime.** `scripts/dev-up.sh` запускает три Go application processes на хосте и генерирует локальную demo PKI; `deploy/compose.yaml` поднимает только hardened PostgreSQL. Все demo listeners привязаны к loopback. Это намеренно ограниченный single-host test profile, а не готовая production/container topology. Текущие интерфейсы и порты перечислены в [API inventory](docs/architecture/API_INVENTORY.md).
+
+**Фактическая структура репозитория:**
+
+- `cmd/` — auth service, orders service, edge, DB migration и локальная PKI tooling.
+- `internal/auth/`, `internal/orders/`, `internal/edge/`, `internal/platform/` — границы сервисов, PEP/PDP, transport и общие security primitives.
+- `api/proto/`, `api/openapi/`, `gen/`, `sdk/pep/` — versioned contracts, generated types и интеграционный Go client.
+- `deploy/compose.yaml`, `deploy/postgres/`, `deploy/pki/` — локальный PostgreSQL deployment, hardening и generated demo PKI.
+- `scripts/`, `docs/`, `docs/adr/`, `docs/architecture/`, `docs/evidence/` — bootstrap/verification, implementation history, decisions, architecture и sanitized evidence.
+
+Запрещены import orders business model в auth и общий repository, direct DB cross-access, hidden route bypass. Dependency boundary проверяется по go list и review. Runtime configs separate; локальный Compose ограничен PostgreSQL. Не менять родительский go.mod, соседние проекты и родительский Git.
 
 ## 2. Этапы, инструменты и блокирующие security gates
 

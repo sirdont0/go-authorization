@@ -101,7 +101,7 @@ GitHub Actions runs `make verify-local` on pushes and pull requests targeting `m
 | [Verification report](docs/VERIFICATION.md) | Reproducible commands, measured results, security findings, and open gates |
 | [Evidence index](docs/evidence/README.md) | Sanitized summaries safe to keep in the repository; raw local evidence stays ignored |
 | [Traceability matrix](TRACEABILITY.md) · [Regulatory analysis](REGULATORY.md) | Requirement applicability and mapping to controls, tests, and evidence |
-| [Threat model](THREAT_MODEL.md) · [DFD](docs/architecture/DFD.md) · [STRIDE](docs/architecture/STRIDE.md) | Assets, trust boundaries, threats, and security invariants |
+| [API inventory](docs/architecture/API_INVENTORY.md) · [Threat model](THREAT_MODEL.md) · [DFD](docs/architecture/DFD.md) · [STRIDE](docs/architecture/STRIDE.md) | Implemented local interfaces and listeners, assets, trust boundaries, threats, and security invariants |
 | [Architecture decisions](docs/adr/) | Rationale for service boundaries, sessions, policy, workload identity, revocation, audit, and edge design |
 | [Integration guide](docs/INTEGRATION.md) · [Operations guide](docs/OPERATIONS.md) · [Security testing](SECURITY_TESTING.md) | Integration, local operations, and security verification procedures |
 | [Research](RESEARCH.md) · [Implementation plan](IMPLEMENTATION_PLAN.md) · [Security target](docs/SECURITY_TARGET.md) | Background, staged plan, and explicitly non-certified security target |
