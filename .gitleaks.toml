@@ -1,0 +1,8 @@
+title = "Authorization service local secret scan"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Generated local tooling, runtime state, synthetic credentials and build artifacts; runtime leakage is checked separately by e2e-smoke"
+paths = ["(?i)^\\.tools/.*", "(?i)^evidence/.*", "^\\.local/.*", "^\\.env\\.local$", "^deploy/pki/generated/.*", "^dist/.*"]

@@ -1,0 +1,105 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Demo Orders PEP HTTP API",
+    "version": "1.0.0",
+    "description": "Read-only API for the synthetic confirmation view. It does not confirm consent, sign, submit, or execute a financial instruction."
+  },
+  "servers": [{ "url": "/" }],
+  "tags": [{ "name": "orders" }],
+  "paths": {
+    "/v1/orders/{order_id}/confirmation": {
+      "get": {
+        "tags": ["orders"],
+        "operationId": "getConfirmationView",
+        "summary": "Read the current user's confirmation view",
+        "description": "The PEP obtains owner and resource version from its authoritative repository, asks the PDP over mTLS, writes its enforcement audit, and only then returns the minimum DTO. A foreign and a missing order have the same 404 representation. HEAD and all mutation methods are not part of this API.",
+        "security": [{ "sessionCookie": [] }],
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,63}$" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The minimal read-only view for the authenticated owner.",
+            "headers": {
+              "Cache-Control": { "$ref": "#/components/headers/NoStore" },
+              "X-Request-ID": { "$ref": "#/components/headers/RequestID" }
+            },
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ConfirmationView" } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthenticated" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "405": { "$ref": "#/components/responses/MethodNotAllowed" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "session",
+        "description": "Opaque session cookie issued by the auth-service."
+      }
+    },
+    "headers": {
+      "NoStore": {
+        "description": "Protected views must not be cached by browsers or intermediaries.",
+        "schema": { "type": "string", "const": "no-store" }
+      },
+      "RequestID": {
+        "description": "Server-generated correlation identifier.",
+        "schema": { "type": "string", "minLength": 16, "maxLength": 64 }
+      }
+    },
+    "schemas": {
+      "ConfirmationView": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["order_id", "title", "summary", "status", "view_mode"],
+        "properties": {
+          "order_id": { "type": "string", "maxLength": 64 },
+          "title": { "type": "string", "maxLength": 120 },
+          "summary": { "type": "string", "maxLength": 500 },
+          "status": { "type": "string", "enum": ["awaiting_review"] },
+          "view_mode": { "type": "string", "const": "read_only" }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "message", "request_id"],
+        "properties": {
+          "code": { "type": "string", "maxLength": 64 },
+          "message": { "type": "string", "maxLength": 160 },
+          "request_id": { "type": "string", "minLength": 16, "maxLength": 64 }
+        }
+      }
+    },
+    "responses": {
+      "Unauthenticated": {
+        "description": "No valid session is present; no order data is returned.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "NotFound": {
+        "description": "The order is missing or belongs to another subject. Both cases have the same status and response shape.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "MethodNotAllowed": {
+        "description": "Only GET is supported. No mutation or HEAD route is exposed.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Unavailable": {
+        "description": "The PDP, repository, or mandatory PEP audit is unavailable. No protected DTO is returned.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      }
+    }
+  }
+}

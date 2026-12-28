@@ -1,0 +1,142 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Authorization Service HTTP API",
+    "version": "1.0.0",
+    "description": "Browser-facing login and logout endpoints. This API authenticates synthetic demo users; it is not an OAuth/OIDC authorization server."
+  },
+  "servers": [{ "url": "/" }],
+  "tags": [{ "name": "session" }],
+  "paths": {
+    "/v1/login": {
+      "post": {
+        "tags": ["session"],
+        "operationId": "login",
+        "summary": "Create a browser session",
+        "description": "Accepts bounded JSON credentials. A successful response sets a Secure, HttpOnly, SameSite=Strict, host-only opaque session cookie. The raw token is never returned in the response body.",
+        "x-max-request-body-bytes": 4096,
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LoginRequest" }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Session created; the Set-Cookie header contains the opaque token.",
+            "headers": {
+              "Set-Cookie": { "$ref": "#/components/headers/SessionCookie" },
+              "Cache-Control": { "$ref": "#/components/headers/NoStore" },
+              "X-Request-ID": { "$ref": "#/components/headers/RequestID" }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/InvalidCredentials" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    },
+    "/v1/logout": {
+      "post": {
+        "tags": ["session"],
+        "operationId": "logout",
+        "summary": "Revoke the current browser session",
+        "description": "Revocation is committed in the primary session store before success is returned. Missing or already revoked sessions are handled idempotently. The response expires the session cookie.",
+        "security": [{ "sessionCookie": [] }, {}],
+        "responses": {
+          "204": {
+            "description": "Session revoked or already absent; cookie cleared.",
+            "headers": {
+              "Set-Cookie": { "$ref": "#/components/headers/ClearedSessionCookie" },
+              "Cache-Control": { "$ref": "#/components/headers/NoStore" },
+              "X-Request-ID": { "$ref": "#/components/headers/RequestID" }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "503": { "$ref": "#/components/responses/Unavailable" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "session",
+        "description": "Opaque server-side session token. Never accept it in a query string or a user-controlled identity header."
+      }
+    },
+    "headers": {
+      "SessionCookie": {
+        "description": "Secure; HttpOnly; SameSite=Strict; Path=/; no Domain attribute; Max-Age is bounded by the 30-minute absolute TTL.",
+        "schema": { "type": "string" }
+      },
+      "ClearedSessionCookie": {
+        "description": "Same cookie attributes as the session cookie, with Max-Age=0 and an expired value.",
+        "schema": { "type": "string" }
+      },
+      "NoStore": {
+        "description": "Responses containing session-related information are not cacheable.",
+        "schema": { "type": "string", "const": "no-store" }
+      },
+      "RequestID": {
+        "description": "Server-generated correlation identifier; not an authorization credential.",
+        "schema": { "type": "string", "minLength": 16, "maxLength": 64 }
+      }
+    },
+    "schemas": {
+      "LoginRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["username", "password"],
+        "properties": {
+          "username": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "password": { "type": "string", "minLength": 1, "maxLength": 1024, "writeOnly": true }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "message", "request_id"],
+        "properties": {
+          "code": { "type": "string", "maxLength": 64 },
+          "message": { "type": "string", "maxLength": 160 },
+          "request_id": { "type": "string", "minLength": 16, "maxLength": 64 }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Malformed JSON, duplicate JSON keys, invalid fields, or request outside configured limits.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "InvalidCredentials": {
+        "description": "Invalid username or password. The response is intentionally uniform to reduce account enumeration.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Unauthenticated": {
+        "description": "No valid session is present.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "UnsupportedMediaType": {
+        "description": "Only application/json is accepted for this operation.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "RateLimited": {
+        "description": "The caller exceeded the configured login rate limit.",
+        "headers": { "Retry-After": { "schema": { "type": "integer", "minimum": 1 } } },
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "Unavailable": {
+        "description": "The session store or mandatory audit path is unavailable; no session is issued or reported revoked.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      }
+    }
+  }
+}

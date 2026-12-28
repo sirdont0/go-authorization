@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "scope": "fresh run",
+  "pep_events": 10,
+  "correlated": 10,
+  "allow": 2,
+  "denied": 4,
+  "unauthenticated": 4,
+  "unavailable_without_decision": 0,
+  "unavailable_with_committed_pdp": 0,
+  "unavailable_without_committed_pdp": 0,
+  "legacy_direct_store_fixture_shaped": 0,
+  "legacy_direct_grpcurl_fixture": 0,
+  "unexplained_pdp_without_pep": 0,
+  "pdp_rows_for_orders": 10,
+  "pdp_rows_without_matching_pep_event": 0
+}

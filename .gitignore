@@ -1,0 +1,24 @@
+# Local pinned tool binaries and toolchain cache
+/.tools/
+/.local/
+
+# Local evidence and generated reports (sanitized artifacts are exported explicitly)
+/evidence/
+/coverage.out
+/*.test
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.key
+*.p12
+*.pfx
+/deploy/pki/generated/
+
+# Build outputs
+/dist/
+
+# Python tooling cache
+__pycache__/
+*.py[cod]

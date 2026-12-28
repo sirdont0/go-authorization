@@ -1,0 +1,47 @@
+name: authorization-service
+
+services:
+  postgres:
+    image: authz-postgres:18.7-hardened
+    build:
+      context: ./postgres
+      dockerfile: Dockerfile
+    pull_policy: never
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,mode=1777
+      - /var/run/postgresql:rw,noexec,nosuid,nodev,uid=70,gid=70,mode=0775
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?run make dev-env first}
+      POSTGRES_DB: postgres
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+      AUTHZ_MIGRATOR_PASSWORD: ${AUTHZ_MIGRATOR_PASSWORD:?run make dev-env first}
+      AUTHZ_RUNTIME_PASSWORD: ${AUTHZ_RUNTIME_PASSWORD:?run make dev-env first}
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - authz_pgdata:/var/lib/postgresql
+      - ./postgres/init/001-roles.sh:/docker-entrypoint-initdb.d/001-roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+    stop_grace_period: 30s
+    mem_limit: 1g
+    cpus: 1.0
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  authz_pgdata:

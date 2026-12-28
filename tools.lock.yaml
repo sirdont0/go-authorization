@@ -1,0 +1,76 @@
+schema: 1
+updated: 2026-12-26
+purpose: Local, version-pinned development and security tools; no global installs.
+
+runtime:
+  go:
+    version: 1.27.5
+    go_directive: "1.27.0"
+    official_download: https://go.dev/dl/go1.27.5.darwin-arm64.tar.gz
+    darwin_arm64_sha256: fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0
+    download_metadata: https://go.dev/dl/?mode=json&include=all
+    install_scope: "${HOME}/Library/Caches/routeforge/toolchains/go1.27.5 (macOS) or XDG user cache"
+
+# Go-installed tools are fetched with exact module@version and verified by GOSUMDB.
+# Do not replace with @latest. `go version -m` is checked by scripts/verify-tools.sh.
+tools:
+  staticcheck:
+    module: honnef.co/go/tools/cmd/staticcheck
+    version: v0.8.2
+    module_sum: h1:+jPbCzuYxYrcoOvCecYUFDj+XJQRmzIhJmlbpps21Zk=
+    license: MIT (LICENSE)
+    third_party_notice: LICENSE-THIRD-PARTY
+  golangci-lint:
+    module: github.com/golangci/golangci-lint/v2/cmd/golangci-lint
+    version: v2.16.0
+    module_sum: h1:Er6YTUyprObczJMwYGBKo1VGQQL8SkVxeDUWCXrGnl8=
+    license: GPL-3.0-or-later (LICENSE; local developer tool, not bundled with product)
+  gosec:
+    module: github.com/securego/gosec/v2/cmd/gosec
+    version: v2.31.0
+    module_sum: h1:IuH8Xg0aDCMfuKzbmObKKHxnjqaWBfpY5SXfGajp/i8=
+    license: Apache-2.0 (LICENSE.txt)
+  govulncheck:
+    module: golang.org/x/vuln/cmd/govulncheck
+    version: v1.11.0
+    module_sum: h1:iRXbH7VKDQgmgSut6EX60AYCaBK9i5DWWe7jpwj7QWw=
+    license: BSD-3-Clause (LICENSE)
+  gitleaks:
+    module: github.com/zricethezav/gitleaks/v8
+    version: v8.30.1
+    module_sum: h1:PmEvCfVI7ti9dV3s5aMZUY7sS2GxRvG3yzih7E+cS3w=
+    license: MIT (LICENSE)
+  buf:
+    module: github.com/bufbuild/buf/cmd/buf
+    version: v1.76.0
+    module_sum: h1:JIDtcizi7AGOXaAkolrFn8O6OCdeELyIVv05ivy7w9U=
+    license: Apache-2.0 (LICENSE)
+  trivy:
+    module: github.com/aquasecurity/trivy/cmd/trivy
+    version: v0.77.0
+    module_sum: h1:B3EW+sy125g++U1Qp6L4WUd1Yw4JKMM1KI7hQxH+oIA=
+    license: Apache-2.0 (LICENSE, NOTICE)
+  cyclonedx-gomod:
+    module: github.com/CycloneDX/cyclonedx-gomod/cmd/cyclonedx-gomod
+    version: v1.12.0
+    module_sum: h1:OuFUYNhnjpju7RNArOVPPchFPWNobGfhrHODDPKcgZs=
+    license: Apache-2.0 (LICENSE, NOTICE)
+  protoc-gen-go:
+    module: google.golang.org/protobuf/cmd/protoc-gen-go
+    version: v1.36.12
+    module_sum: h1:pJOKDDOyeXErUroCihFAd5LQuwXBSpVnKGrj5o/fwxc=
+    license: BSD-3-Clause (LICENSE)
+  protoc-gen-go-grpc:
+    module: google.golang.org/grpc/cmd/protoc-gen-go-grpc
+    version: v1.5.1
+    module_sum: h1:F29+wU6Ee6qgu9TddPgooOdaqsxTMunOoj8KA5yuS5A=
+    license: BSD-3-Clause (LICENSE)
+
+license_review: "Direct tool module licenses checked in module cache; transitive tool dependencies and redistribution terms require separate review before bundling or shipping tool binaries."
+
+verification:
+  go_checksum_database: sum.golang.org
+  go_proxy: https://proxy.golang.org,direct
+  install_destination: .tools/bin
+  generated_reports: evidence/ (ignored by Git; export sanitized reports intentionally)
+  no_docker_daemon_required_for: [go-test, go-vet, staticcheck, golangci-lint, gosec, govulncheck, gitleaks, buf-lint, trivy-fs, sbom]
