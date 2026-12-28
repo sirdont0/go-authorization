@@ -6,11 +6,11 @@ import (
 	"strings"
 	"time"
 
-	"example.com/authorization-service/internal/auth/domain"
-	"example.com/authorization-service/internal/auth/password"
-	authpostgres "example.com/authorization-service/internal/auth/store/postgres"
-	"example.com/authorization-service/internal/platform/ratelimit"
-	"example.com/authorization-service/internal/platform/secureid"
+	"github.com/sirdont0/order-confirmation-authorization/internal/auth/domain"
+	"github.com/sirdont0/order-confirmation-authorization/internal/auth/password"
+	authpostgres "github.com/sirdont0/order-confirmation-authorization/internal/auth/store/postgres"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/ratelimit"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/secureid"
 )
 
 var (

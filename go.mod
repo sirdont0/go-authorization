@@ -1,4 +1,4 @@
-module example.com/authorization-service
+module github.com/sirdont0/order-confirmation-authorization
 
 go 1.27.0
 

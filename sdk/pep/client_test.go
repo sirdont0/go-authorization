@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	authzv1 "example.com/authorization-service/gen/authz/v1"
-	"example.com/authorization-service/internal/platform/secureid"
+	authzv1 "github.com/sirdont0/order-confirmation-authorization/gen/authz/v1"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/secureid"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/protobuf/proto"

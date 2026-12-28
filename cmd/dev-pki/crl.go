@@ -11,7 +11,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"example.com/authorization-service/internal/platform/tlsutil"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/tlsutil"
 )
 
 func lockPKI(dir string) (func(), error) {

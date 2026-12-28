@@ -13,8 +13,8 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"example.com/authorization-service/internal/auth/domain"
-	"example.com/authorization-service/internal/platform/secureid"
+	"github.com/sirdont0/order-confirmation-authorization/internal/auth/domain"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/secureid"
 )
 
 func TestPostgresSessionAndDecisionLifecycle(t *testing.T) {

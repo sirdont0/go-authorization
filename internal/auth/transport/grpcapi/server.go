@@ -6,12 +6,12 @@ import (
 	"regexp"
 	"time"
 
-	authzv1 "example.com/authorization-service/gen/authz/v1"
-	"example.com/authorization-service/internal/auth/domain"
-	"example.com/authorization-service/internal/auth/service"
-	"example.com/authorization-service/internal/platform/identity"
-	"example.com/authorization-service/internal/platform/secureid"
-	"example.com/authorization-service/internal/platform/timing"
+	authzv1 "github.com/sirdont0/order-confirmation-authorization/gen/authz/v1"
+	"github.com/sirdont0/order-confirmation-authorization/internal/auth/domain"
+	"github.com/sirdont0/order-confirmation-authorization/internal/auth/service"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/identity"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/secureid"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/timing"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"

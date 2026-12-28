@@ -2,10 +2,12 @@
 
 Дата: 25.12.2026 · Host: macOS 27.0, darwin/arm64 · Статус: локальный developer/security baseline PASS.
 
+> Это исторический снимок начального G1, а не описание текущего состояния всего проекта. На тот момент сервисы ещё не были реализованы. После G3–G7 добавлены runtime dependencies, PostgreSQL, mTLS, PEP/PDP, SDK и E2E. Текущие результаты — в [VERIFICATION](docs/VERIFICATION.md), этапы — в [IMPLEMENTATION_HISTORY](docs/IMPLEMENTATION_HISTORY.md).
+
 ## Toolchain и scope
 
 - Go `go1.27.5`, установлен в пользовательский cache `~/Library/Caches/routeforge/toolchains/go1.27.5`; официальный архив `go1.27.5.darwin-arm64.tar.gz` проверен по SHA-256 `fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0`.
-- `go.mod`: `example.com/authorization-service`, `go 1.27.0`, `toolchain go1.27.5`. Module path — placeholder до выбора удалённого репозитория; project source license также пока не выбран. В проекте нет runtime dependencies, поэтому `go.sum` пока не создавался.
+- На дату снимка `go.mod` использовал временный `example.com/authorization-service`, `go 1.27.0`, `toolchain go1.27.5`; runtime dependencies ещё отсутствовали. После создания приватного GitHub repo 28.12.2026 module path заменён на `github.com/sirdont0/order-confirmation-authorization`; G3–G7 добавили зависимости и `go.sum`. Лицензия исходного кода проекта не выбрана.
 - Wrapper `scripts/go.sh` всегда переключает cwd на этот каталог и проверяет точный toolchain; `GOTOOLCHAIN=local`. `go env GOMOD` подтверждён как `task-1-authorization/go.mod`; родительский `go.mod` не используется и не изменялся.
 - Восемь инструментов собраны из точных Go modules и лежат в `.tools/bin` (игнорируется Git). Module sums, версии и direct licenses записаны в `tools.lock.yaml`; `scripts/verify-tools.sh` сверяет module path, version и h1 checksum через `go version -m`.
 

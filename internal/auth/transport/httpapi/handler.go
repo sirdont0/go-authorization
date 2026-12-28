@@ -10,10 +10,10 @@ import (
 	"regexp"
 	"time"
 
-	"example.com/authorization-service/internal/auth/service"
-	"example.com/authorization-service/internal/platform/httpx"
-	"example.com/authorization-service/internal/platform/identity"
-	"example.com/authorization-service/internal/platform/secureid"
+	"github.com/sirdont0/order-confirmation-authorization/internal/auth/service"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/httpx"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/identity"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/secureid"
 )
 
 var requestIDPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{16,64}$`)

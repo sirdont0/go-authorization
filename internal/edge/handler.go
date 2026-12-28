@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"strings"
 
-	"example.com/authorization-service/internal/platform/secureid"
-	"example.com/authorization-service/internal/platform/timing"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/secureid"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/timing"
 )
 
 var orderPathPattern = regexp.MustCompile(`^/v1/orders/[a-z0-9][a-z0-9-]{0,63}/confirmation$`)

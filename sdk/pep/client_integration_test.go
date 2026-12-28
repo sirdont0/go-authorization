@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	authzv1 "example.com/authorization-service/gen/authz/v1"
 	"github.com/jackc/pgx/v5/pgxpool"
+	authzv1 "github.com/sirdont0/order-confirmation-authorization/gen/authz/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/metadata"

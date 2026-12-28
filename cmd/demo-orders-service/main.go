@@ -12,13 +12,13 @@ import (
 	"syscall"
 	"time"
 
-	"example.com/authorization-service/internal/orders/audit"
-	"example.com/authorization-service/internal/orders/pep"
-	"example.com/authorization-service/internal/orders/repository"
-	"example.com/authorization-service/internal/platform/config"
-	"example.com/authorization-service/internal/platform/timing"
-	"example.com/authorization-service/internal/platform/tlsutil"
-	pepsdk "example.com/authorization-service/sdk/pep"
+	"github.com/sirdont0/order-confirmation-authorization/internal/orders/audit"
+	"github.com/sirdont0/order-confirmation-authorization/internal/orders/pep"
+	"github.com/sirdont0/order-confirmation-authorization/internal/orders/repository"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/config"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/timing"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/tlsutil"
+	pepsdk "github.com/sirdont0/order-confirmation-authorization/sdk/pep"
 )
 
 func main() {

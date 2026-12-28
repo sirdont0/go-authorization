@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"example.com/authorization-service/internal/platform/tlsutil"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/tlsutil"
 )
 
 func TestLocalPKITrustReplacement(t *testing.T) {

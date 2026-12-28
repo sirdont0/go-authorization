@@ -576,7 +576,7 @@ const file_authz_v1_authorization_proto_rawDesc = "" +
 	"\x1eDENY_REASON_RESOURCE_FORBIDDEN\x10\x05\x12\x1b\n" +
 	"\x17DENY_REASON_POLICY_DENY\x10\x062P\n" +
 	"\x14AuthorizationService\x128\n" +
-	"\x05Check\x12\x16.authz.v1.CheckRequest\x1a\x17.authz.v1.CheckResponseB8Z6example.com/authorization-service/gen/authz/v1;authzv1b\x06proto3"
+	"\x05Check\x12\x16.authz.v1.CheckRequest\x1a\x17.authz.v1.CheckResponseBKZIgithub.com/sirdont0/order-confirmation-authorization/gen/authz/v1;authzv1b\x06proto3"
 
 var (
 	file_authz_v1_authorization_proto_rawDescOnce sync.Once

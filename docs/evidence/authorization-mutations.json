@@ -1,0 +1,8 @@
+{
+  "captured_on": "2026-12-28",
+  "passed": true,
+  "scope": "disposable source copy and separate synthetic database",
+  "baseline_tests_passed": true,
+  "pdp_owner_mutation_detected": true,
+  "pep_owner_mutation_detected": true
+}

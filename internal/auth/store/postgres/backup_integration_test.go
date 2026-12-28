@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"example.com/authorization-service/internal/auth/domain"
-	"example.com/authorization-service/internal/platform/secureid"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/sirdont0/order-confirmation-authorization/internal/auth/domain"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/secureid"
 )
 
 // TestBackupRestoreLifecycle is driven by scripts/test-backup-restore.sh.

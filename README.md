@@ -1,67 +1,133 @@
-# Авторизация доступа к подтверждению поручения
+# Order Confirmation Authorization
 
-Учебный Go-сервис для личного кабинета вымышленной НФО со стандартным уровнем защиты по легенде. Два зарегистрированных клиента могут открыть экран подтверждения только своего синтетического поручения.
+[![CI](https://github.com/sirdont0/order-confirmation-authorization/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sirdont0/order-confirmation-authorization/actions/workflows/ci.yml)
 
-| Запрос | Ответ |
-|---|---|
-| Владелец с действующей сессией | `200` и минимальная проекция поручения для чтения |
-| Запрос без действующей сессии | `401` без данных поручения |
-| Другой аутентифицированный клиент | `404` без данных поручения. Тот же ответ для отсутствующего объекта |
+Security-first Go reference implementation for one narrow workflow: **allow an authenticated client to read the confirmation view of their own synthetic order**. The project was built for a technical assignment based on Bank of Russia Regulation 757-P, clauses 1.10–1.11.
 
-[Таблица приёмки и применимость 757-П](docs/ACCEPTANCE.md) · [Результаты проверок](docs/VERIFICATION.md)
+> **Status:** educational, local-only reference implementation. The three assignment scenarios pass on the synthetic stack. Extended security and performance gates are only partially closed. This is not a production authentication provider and does not establish regulatory compliance, EAL/OUD 4, or certified cryptographic protection.
 
-## Быстрый запуск для ревью
+## Assignment scope
 
-Понадобятся Docker с Compose, Python 3, curl, OpenSSL и make. Из корня проекта выполните:
+- Two pre-registered synthetic clients: `client-a` and `client-b`.
+- Each client has one synthetic order.
+- An authenticated owner can read only their own confirmation projection.
+- An anonymous request is rejected.
+- A different authenticated client is rejected without revealing whether the foreign order exists.
+- The route is read-only. It does not sign, confirm, submit, or execute a financial instruction.
 
-```sh
-make bootstrap-go
+| Scenario | Expected result | Verification |
+|---|---|---|
+| Client A reads order A; client B reads order B | `200`, minimal read-only DTO | `make test-e2e` |
+| Request without a valid session | `401`, no protected DTO | `make test-e2e` |
+| A reads B or B reads A | `404`, same external response as an unknown order | `make test-e2e`, `make test-authorization-mutations` |
+
+The assignment boundary and the exact applicability decisions for 757-P are documented in [Acceptance and regulatory mapping](docs/ACCEPTANCE.md). The detailed test results and open findings are in [Verification](docs/VERIFICATION.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    C[Browser / synthetic client] -->|HTTPS, same origin| E[demo-edge]
+    E -->|HTTPS + workload mTLS| O[demo-orders-service / PEP]
+    E -->|HTTPS + workload mTLS| A[auth-service / PDP]
+    O -->|gRPC + mTLS, scoped Check| A
+    A -->|sessions, policy, PDP audit| DB[(PostgreSQL)]
+    O -->|owner/version-scoped read| R[(Synthetic in-memory order repository)]
+    O -->|append + fsync before DTO| PA[Local PEP audit JSONL]
+```
+
+The auth service is authoritative for user sessions, workload identity, and policy decisions. The orders service owns order metadata and performs the final owner- and version-scoped read. A successful PDP response alone is not enough to release data: the PEP validates the decision binding, repeats the scoped read, writes its own audit event, and only then returns the DTO.
+
+## Important engineering decisions
+
+- **PDP and PEP are separate.** Authentication and policy live in `auth-service`; business resource ownership and final enforcement live in `demo-orders-service`. This avoids making the authorization service the owner of business data.
+- **Opaque server-side sessions, not self-contained JWTs.** Only a token digest is stored. Revocation and rotation are checked against PostgreSQL rather than relying on a local allow cache.
+- **Explicit deny-by-default policy.** The decision binds subject, workload, namespace, action, resource, and version. mTLS authenticates a workload; it does not grant every permission to that workload.
+- **Fail closed on dependencies and audit.** PDP, database, invalid decision, or PEP audit failure cannot produce a protected DTO.
+- **Minimal scope.** The orders repository is synthetic and in-memory. No real customer onboarding, external identity provider, signing, financial-message processing, or financial execution is implemented.
+
+The rationale and alternatives are recorded in the [ADRs](docs/adr/), [threat model](THREAT_MODEL.md), and [implementation history](docs/IMPLEMENTATION_HISTORY.md).
+
+## Quick start
+
+### Requirements
+
+- macOS or Linux (`darwin`/`linux`, `arm64`/`amd64`)
+- Docker Engine with Docker Compose
+- Python 3, `make`, `curl`, and OpenSSL
+- Network access for the first toolchain and security-tool bootstrap
+
+### Run the local demo
+
+From the repository root:
+
+~~~sh
 make tools
 make run
-```
+~~~
 
-Во втором терминале из корня проекта выполните `make verify-local`. В сценариях используются пароли из локального `.env.local`, который генерирует стенд. Ручной ввод паролей не нужен. Для быстрой проверки трёх сценариев и корреляции аудита на запущенном стенде достаточно `make test-acceptance`.
+The first command installs the pinned Go toolchain and security tools into user/project-local caches. The second creates `.env.local` with random synthetic credentials on first run (or reuses the existing file; mode `0600`), builds the local PostgreSQL image, generates a demo PKI, and starts the services. It prints the HTTPS endpoint when ready. Keep this terminal open.
 
-## Как устроено решение
+In a second terminal:
 
-1. **Edge** принимает HTTPS-запросы и передаёт их только по разрешённым маршрутам. Служебные заголовки формирует доверенный шлюз.
-2. **Orders PEP** загружает владельца и версию поручения из своего хранилища. Перед чтением данных он обращается по gRPC/mTLS в **Auth PDP**.
-3. **Auth PDP** проверяет текущую сессию, полномочия вызывающего сервиса и принадлежность поручения. Решение сохраняется в PostgreSQL. Сессия хранится на сервере, поэтому выход и ротация отзывают прежний доступ.
-4. **Orders PEP** проверяет привязку решения к запросу, читает проекцию с ограничением по владельцу и версии и синхронно записывает событие аудита перед выдачей данных. Недоступность решения или аудита блокирует выдачу.
+~~~sh
+make verify-local
+~~~
 
-Исходный риск состоял в выдаче объекта по одному идентификатору. Поэтому тесты проверяют доступ в обе стороны, сравнивают ответы для чужого и отсутствующего объектов и сверяют события PEP с решениями PDP. История архитектурных решений хранится в [ADR](docs/adr/), связь требований с проверками — в [матрице трассировки](TRACEABILITY.md), риски — в [модели угроз](THREAT_MODEL.md).
+The synthetic users are `client-a` and `client-b`; their generated passwords are stored only in `.env.local`. Do not copy them into issues, screenshots, logs, or documentation. Press Ctrl-C in the first terminal to stop the Go processes; run `make db-down` to stop PostgreSQL without deleting its volume.
 
-## Toolchain
+## Verification commands
 
-Требуется Go **1.27.5**. Версия 1.24.13, ранее установленная на машине, уже не относится к двум поддерживаемым major-веткам. Проект не меняет глобальный Go: `scripts/go.sh` использует пользовательский cache `~/Library/Caches/routeforge/toolchains/go1.27.5` на macOS или XDG cache на Linux. Если toolchain отсутствует, `make bootstrap-go` скачает официальный архив и сверит SHA-256 по официальному JSON feed.
+| Command | Purpose |
+|---|---|
+| `make check` | Pinned tool versions, contracts, formatting, vet, unit/race tests, build, SAST/SCA, secret scan, Trivy, SBOM, and negative tool fixtures |
+| `make verify-local` | `make check` plus PostgreSQL integration, database TLS, assignment E2E/audit correlation, and live SDK workload tests |
+| `make test-backup-restore` | Disposable database backup/restore and session rollback protection |
+| `make test-resilience` | PDP/DB outage, fail-closed behavior, and recovery drill |
+| `make test-authorization-mutations` | Confirms that PDP and PEP owner-check mutations are detected |
+| `make test-postgres-hardening` | Fresh-cluster and container-hardening checks |
+| `make fuzz` | Bounded fuzz runs for six security-sensitive parsers/boundaries |
+| `make docs-check` | Checks local Markdown targets and heading anchors |
 
-Путь модуля `example.com/authorization-service` — локальный placeholder. Перед публикацией SDK или подключением внешних репозиториев его нужно заменить на реальный утверждённый module path.
+GitHub Actions runs `make verify-local` on pushes and pull requests targeting `main`. This includes the source security pipeline, documentation-link checks, PostgreSQL integration, DB TLS, assignment E2E/audit reconciliation, and the live SDK workload checks. Longer load, fuzz, DAST, and operational drills are documented separately; they are not all run on every push.
 
-## Команды
+## Documentation
 
-```sh
-make bootstrap-go  # локальный Go 1.27.5 с проверкой SHA-256
-make tools         # pinned local security/development tools в .tools/bin
-make tools-check   # проверка точных версий и module sums
-make contracts-check # protobuf lint/build + OpenAPI JSON и semantic checks
-make tools-smoke   # проверка детектирования на synthetic negative fixtures
-make check         # source pipeline: unit/race, SAST/SCA, contracts, SBOM
-make run           # локальный стенд, в отдельном терминале
-# далее в другом терминале:
-make verify-local  # автоматическая приёмка: source, DB, E2E, audit, SDK
-make test-integration test-db-tls
-make test-e2e test-sdk-live
-make fuzz
-make load-smoke load-steady
-make test-resilience # после нагрузки: временная остановка PDP/DB
-make audit-check
-make evidence
-```
+| Document | Purpose |
+|---|---|
+| [Original assignment, variant 1](docs/ORIGINAL_ASSIGNMENT.md) | Source requirements for the authorization exercise; variants 2 and 3 are not claimed by this repository |
+| [Assignment acceptance](docs/ACCEPTANCE.md) | Original task scope, applicability of clauses 1.10–1.11, and the three acceptance scenarios |
+| [Implementation history](docs/IMPLEMENTATION_HISTORY.md) | G0–G12 objectives, constraints, design choices, alternatives, tests, results, and remaining work |
+| [Verification report](docs/VERIFICATION.md) | Reproducible commands, measured results, security findings, and open gates |
+| [Evidence index](docs/evidence/README.md) | Sanitized summaries safe to keep in the repository; raw local evidence stays ignored |
+| [Traceability matrix](TRACEABILITY.md) · [Regulatory analysis](REGULATORY.md) | Requirement applicability and mapping to controls, tests, and evidence |
+| [Threat model](THREAT_MODEL.md) · [DFD](docs/architecture/DFD.md) · [STRIDE](docs/architecture/STRIDE.md) | Assets, trust boundaries, threats, and security invariants |
+| [Architecture decisions](docs/adr/) | Rationale for service boundaries, sessions, policy, workload identity, revocation, audit, and edge design |
+| [Integration guide](docs/INTEGRATION.md) · [Operations guide](docs/OPERATIONS.md) · [Security testing](SECURITY_TESTING.md) | Integration, local operations, and security verification procedures |
+| [Research](RESEARCH.md) · [Implementation plan](IMPLEMENTATION_PLAN.md) · [Security target](docs/SECURITY_TARGET.md) | Background, staged plan, and explicitly non-certified security target |
 
-`make check` — source pipeline, а не итоговая приёмка G0–G12. `make verify-local` выполняет автоматическую приёмку учебного задания на запущенном стенде; запускайте её без других клиентов и после перезапуска стенда на текущих исходниках. Отсутствующий инструмент или БД уязвимостей — ошибка/BLOCKED. Расширенные runtime проверки выполняются отдельно; синтетические credentials, PKI, локальные логи, tool binaries и build artifacts исключены из source scan. Docker Compose запускает PostgreSQL, Go-процессы работают на loopback хоста. URL: https://localhost:8443. CA: `deploy/pki/generated/ca.crt`. Пароли: `.env.local` (0600). Ctrl-C останавливает Go-процессы; `make db-down` останавливает БД без удаления volume.
+## Repository map
 
-Архитектура: `docs/architecture/`, `docs/adr/`; контракты: `api/openapi/`, `api/proto/`; SDK: `sdk/pep`. См. [операторское руководство](docs/OPERATIONS.md), [интеграцию](docs/INTEGRATION.md). Runtime dependencies закреплены в `go.mod` и `go.sum`, инструменты — отдельно в `tools.lock.yaml`.
+| Path | Contents |
+|---|---|
+| `cmd/` | Auth service, orders service, edge, migration and local PKI binaries |
+| `internal/auth/` | User authentication, sessions, policy and PostgreSQL persistence |
+| `internal/orders/` | PEP, synthetic order repository and PEP audit sink |
+| `internal/edge/` | Public HTTPS edge and trusted-header boundary |
+| `sdk/pep/` | Typed Go client for the authorization decision API |
+| `api/` and `gen/` | Versioned OpenAPI/Protobuf contracts and generated Go types |
+| `deploy/` | Hardened PostgreSQL image, Compose and local-only PKI generation |
+| `scripts/` | Bootstrap, verification, E2E, resilience, backup/restore and evidence helpers |
+| `docs/adr/` | Architecture decision records |
+| `docs/IMPLEMENTATION_HISTORY.md` | G0–G12 implementation chronology, choices, tests and limitations |
+| [`docs/evidence/`](docs/evidence/README.md) | Sanitized, shareable test summaries; no raw local logs or credentials |
 
-## Ограничения
+## Regulatory and production boundary
 
-Все учётные записи, поручения и PKI для стенда должны быть синтетическими. Не добавлять реальные пароли, токены, персональные данные, production certificates или private keys. Не направлять логи/артефакты во внешние SaaS. Инженерные тесты не являются сертификацией и не подтверждают полное соответствие ЦБ/ФСТЭК/ФСБ.
+The exercise uses the fictional NFO and standard protection level stated in the assignment. It does not establish that a real company is an NFO of a particular type, that 152-FZ/187-FZ/СКЗИ requirements apply, or that the service meets all of 757-P. Clause 1.10.2 is relevant to the authentication/authorization function; integration-specific biometric/ESIA requirements are not implemented. Clause 1.11 logging is only partially represented: the demo records actor/action/outcome/correlation and trusted source IP, but not a complete device identity or production-grade immutable retention.
+
+As of 28 December 2026, the changes in Bank of Russia Directive 7219-U are scheduled to take effect on 1 January 2027. The project records that future delta separately; it does not treat future-effective wording as already in force. See [ACCEPTANCE](docs/ACCEPTANCE.md) and [REGULATORY](REGULATORY.md).
+
+## License and reuse
+
+This repository is private and **no source-code license has been selected**. Do not redistribute or reuse the code outside the authorized review without written permission from the owner. A license must be chosen explicitly before any public release.

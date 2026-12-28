@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"example.com/authorization-service/internal/auth/domain"
-	"example.com/authorization-service/internal/auth/password"
-	"example.com/authorization-service/internal/auth/service"
-	authpostgres "example.com/authorization-service/internal/auth/store/postgres"
-	"example.com/authorization-service/internal/platform/secureid"
+	"github.com/sirdont0/order-confirmation-authorization/internal/auth/domain"
+	"github.com/sirdont0/order-confirmation-authorization/internal/auth/password"
+	"github.com/sirdont0/order-confirmation-authorization/internal/auth/service"
+	authpostgres "github.com/sirdont0/order-confirmation-authorization/internal/auth/store/postgres"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/secureid"
 )
 
 const testEdgeURI = "spiffe://demo.local/workload/demo-edge"

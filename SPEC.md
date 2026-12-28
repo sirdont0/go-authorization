@@ -1,6 +1,6 @@
 # Проект 1 — интегрируемый сервис аутентификации и авторизации
 
-Версия 2.2, актуализация статуса 28.12.2026. G0/G1 закрыты в локальном объёме; G2 architecture/contracts baseline, G3–G7 учебная реализация существуют. Результаты и открытые gates G8–G12 — [VERIFICATION](docs/VERIFICATION.md), таблица исходного задания — [ACCEPTANCE](docs/ACCEPTANCE.md). Приоритет имеет [исходное задание](../Тестовое%20задание.md). [Исследование](RESEARCH.md), [нормативная карта](REGULATORY.md), [матрица трассировки](TRACEABILITY.md), [модель угроз](THREAT_MODEL.md), [план](IMPLEMENTATION_PLAN.md), [межсервисная защита](INTERSERVICE_SECURITY.md), [испытания](SECURITY_TESTING.md), [DFD](docs/architecture/DFD.md), [STRIDE](docs/architecture/STRIDE.md), [ADR](docs/adr/), [HTTP contracts](api/openapi/), [gRPC contract](api/proto/authz/v1/authorization.proto). Предыдущая версия сохранена в docs/baseline-v1.
+Версия 2.2, актуализация статуса 28.12.2026. G0/G1 закрыты в локальном объёме; G2 architecture/contracts baseline, G3–G7 учебная реализация существуют. Результаты и открытые gates G8–G12 — [VERIFICATION](docs/VERIFICATION.md), таблица исходного задания — [ACCEPTANCE](docs/ACCEPTANCE.md). Приоритет имеет [исходное задание — вариант 1](docs/ORIGINAL_ASSIGNMENT.md). [Исследование](RESEARCH.md), [нормативная карта](REGULATORY.md), [матрица трассировки](TRACEABILITY.md), [модель угроз](THREAT_MODEL.md), [план](IMPLEMENTATION_PLAN.md), [межсервисная защита](INTERSERVICE_SECURITY.md), [испытания](SECURITY_TESTING.md), [DFD](docs/architecture/DFD.md), [STRIDE](docs/architecture/STRIDE.md), [ADR](docs/adr/), [HTTP contracts](api/openapi/), [gRPC contract](api/proto/authz/v1/authorization.proto). Предыдущая версия сохранена в docs/baseline-v1.
 
 ## 1. Цель и пределы
 
@@ -70,7 +70,7 @@ Opaque token случайный (crypto/rand), хранение digest, абсо
 
 ## 6. Custody integration profile (v2.3, 26.12.2026; TARGET)
 
-Сохраняются AUTH-01–06, MS-01–08, текущие API и независимый запуск. Общий контракт — [Custody Architecture](../CUSTODY_ARCHITECTURE.md), [Research & regulatory gates](../CUSTODY_RESEARCH.md). Этот раздел задаёт дополнительный промышленно ориентированный baseline; не расширяет автоматически scope исходного задания и не объявляет уже реализованным ни один контроль.
+Сохраняются AUTH-01–06, MS-01–08, текущие API и независимый запуск. Это дополнительный TARGET-профиль для потенциальной интеграции в custody-систему; он не входит в исходное задание, не расширяет автоматически scope реализации и не объявляет уже реализованным ни один контроль. Общие границы интеграции описаны в [INTEGRATION](docs/INTEGRATION.md), целевой security boundary — в [SECURITY_TARGET](docs/SECURITY_TARGET.md). Внешние проектные спецификации намеренно не являются зависимостями этого самостоятельного репозитория.
 
 - AUTH-C01: scoped subject/tenant/workload/action/resource/version, deny-by-default, минимальная выдача данных, revocation без stale allow. Подключение custody API через отдельный integration profile (не переиспользовать demo session cookie между доменами).
 - AUTH-C02: аутентификация и доступ к созданию/чтению withdrawal intent не равны подтверждению перевода. Финансовая политика и approvals остаются отдельным доменом. AuthZ не владеет signing keys, balances, approvals или nonce.

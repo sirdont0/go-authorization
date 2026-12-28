@@ -1,0 +1,13 @@
+{
+  "captured_on": "2026-12-28",
+  "passed": true,
+  "fresh_cluster": true,
+  "uid": 70,
+  "effective_capabilities": 0,
+  "no_new_privileges": true,
+  "read_only_rootfs": true,
+  "network": "none",
+  "database_roles": 2,
+  "roles_nonprivileged": true,
+  "role_memberships": 0
+}

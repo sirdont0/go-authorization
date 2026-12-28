@@ -1,0 +1,39 @@
+{
+  "captured_on": "2026-12-28",
+  "scope": "local synthetic authorization stack; GET mix; login outside the timed phase",
+  "local_thresholds": {
+    "p95_ms_max": 150,
+    "p99_ms_max": 400,
+    "unexpected_error_rate_max_percent": 1,
+    "successful_cross_owner_dto": 0
+  },
+  "timing_ramp": [
+    {"target_rps": 50, "actual_rps": 50.01, "p95_ms": 14.41, "p99_ms": 16.44, "unexpected_error_rate_percent": 0, "result": "PASS"},
+    {"target_rps": 100, "actual_rps": 100.00, "p95_ms": 11.15, "p99_ms": 13.00, "unexpected_error_rate_percent": 0, "result": "PASS"},
+    {"target_rps": 150, "actual_rps": 149.99, "p95_ms": 13.45, "p99_ms": 257.48, "unexpected_error_rate_percent": 0.0556, "result": "PASS"},
+    {"target_rps": 200, "actual_rps": 199.97, "p95_ms": 57.99, "p99_ms": 74.20, "unexpected_error_rate_percent": 0, "result": "PASS"},
+    {"target_rps": 300, "actual_rps": 212.36, "p95_ms": 1294.61, "p99_ms": 1328.43, "unexpected_error_rate_percent": 28.0056, "result": "FAIL"}
+  ],
+  "repeated_200_rps_runs": [
+    {"run": "v2", "actual_rps": 199.99, "p95_ms": 12.23, "p99_ms": 18.26, "completed": 12000, "scheduled": 12000, "unexpected_error_rate_percent": 0, "result": "PASS"},
+    {"run": "v3", "actual_rps": 193.54, "p95_ms": 1137.75, "p99_ms": 1499.96, "completed": 11744, "scheduled": 12000, "unexpected_error_rate_percent": 2.1333, "result": "FAIL"},
+    {"run": "v4", "actual_rps": 189.91, "p95_ms": 1076.88, "p99_ms": 1099.62, "completed": 11547, "scheduled": 12000, "unexpected_error_rate_percent": 3.775, "result": "FAIL"},
+    {"run": "v5", "actual_rps": 199.97, "p95_ms": 18.65, "p99_ms": 38.78, "completed": 12000, "scheduled": 12000, "unexpected_error_rate_percent": 0, "result": "PASS"},
+    {"run": "v6", "actual_rps": 187.73, "p95_ms": 1491.13, "p99_ms": 1803.21, "completed": 11410, "scheduled": 12000, "unexpected_error_rate_percent": 4.9167, "result": "FAIL"},
+    {"run": "v7", "actual_rps": 199.99, "p95_ms": 21.25, "p99_ms": 38.14, "completed": 12000, "scheduled": 12000, "unexpected_error_rate_percent": 0, "result": "PASS"}
+  ],
+  "soak_100_rps_30m": {
+    "actual_rps": 99.97,
+    "duration_seconds": 1800,
+    "completed": 179945,
+    "scheduled": 180000,
+    "dropped": 55,
+    "unexpected_responses": 31,
+    "http_503_responses": 25,
+    "p95_ms": 17.58,
+    "p99_ms": 41.73,
+    "unexpected_error_rate_percent": 0.0478,
+    "result": "PASS_BY_LOCAL_SCRIPT_THRESHOLD_WITH_RECORDED_ERRORS"
+  },
+  "conclusion": "Repeatable 200 RPS capacity is not accepted: three of six post-CRL repeats failed. The 300 RPS profile failed. The soak met the local script threshold but was not error-free. Root cause of latency spikes remains unresolved; fsync, synchronous_commit, and PDP timeout were not weakened."
+}

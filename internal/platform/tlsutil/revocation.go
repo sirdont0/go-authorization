@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"example.com/authorization-service/internal/platform/timing"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/timing"
 )
 
 const (

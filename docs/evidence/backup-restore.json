@@ -1,0 +1,12 @@
+{
+  "captured_on": "2026-12-28",
+  "passed": true,
+  "scope": "two disposable logical databases; no application ingress",
+  "elapsed_seconds": 3,
+  "invalidated_sessions": 1,
+  "source_revoked": true,
+  "rollback_hazard_reproduced": true,
+  "restored_old_token_denied": true,
+  "new_token_allowed": true,
+  "old_token_still_denied": true
+}

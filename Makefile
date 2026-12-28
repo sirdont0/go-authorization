@@ -4,7 +4,7 @@ BIN := ./.tools/bin
 TOOL := sh scripts/tool-env.sh
 export PATH := $(CURDIR)/.tools/bin:$(PATH)
 
-.PHONY: bootstrap-go tools tools-check tools-smoke proto-generate contracts-check dev-env db-up db-down pki migrate run fmt fmt-check vet test test-integration test-db-tls test-e2e race build mod-verify staticcheck lint gosec vuln secrets trivy sbom check
+.PHONY: bootstrap-go tools tools-check tools-smoke proto-generate contracts-check docs-check dev-env db-up db-down pki migrate run fmt fmt-check vet test test-integration test-db-tls test-e2e race build mod-verify staticcheck lint gosec vuln secrets trivy sbom check
 
 bootstrap-go:
 	./scripts/bootstrap-go.sh
@@ -23,6 +23,9 @@ proto-generate:
 
 contracts-check:
 	sh scripts/check-contracts.sh
+
+docs-check:
+	python3 scripts/check-doc-links.py
 
 dev-env:
 	./scripts/dev-env.sh
@@ -133,7 +136,7 @@ sbom:
 	mkdir -p evidence
 	$(TOOL) $(BIN)/cyclonedx-gomod mod -json -output evidence/go.mod.cdx.json
 
-check: tools-check contracts-check fmt-check vet test race build mod-verify staticcheck lint gosec vuln secrets trivy sbom tools-smoke test-audit-check
+check: tools-check contracts-check docs-check fmt-check vet test race build mod-verify staticcheck lint gosec vuln secrets trivy sbom tools-smoke test-audit-check
 	@echo 'PASS: source security pipeline completed; runtime/release gates are separate.'
 
 .PHONY: audit-check test-audit-check evidence postgres-image-check verify-local test-acceptance

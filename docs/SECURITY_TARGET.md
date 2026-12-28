@@ -2,6 +2,8 @@
 
 Status: engineering draft · 26.12.2026 · Not a Common Criteria Security Target and not an OУД assessment.
 
+> Historical design snapshot: the table below records the evidence plan at the time this draft was written. Its `Evidence planned` column is not the current execution status. Actual implementation outcomes, failed gates and remaining work are maintained in [VERIFICATION](VERIFICATION.md) and [IMPLEMENTATION_HISTORY](IMPLEMENTATION_HISTORY.md).
+
 ## System under consideration
 
 For this coursework acceptance, the system under consideration includes the auth-service (identity/session/PDP), demo-orders-service (PEP and order ownership), the demo edge, API contracts, configuration, auth persistence, PEP audit sink and the local PKI used to connect these components. The browser, host OS, Docker engine, PostgreSQL engine and build host are assumed operational-environment components for the local demo, but their security is not thereby proven. A formal evaluator must decide the actual TOE boundary and whether any of these components must be included.
@@ -31,7 +33,7 @@ The protected asset is the synthetic confirmation-view data for each demo custom
 
 ## Security functional requirements and evidence
 
-| Requirement | Security function | Evidence planned |
+| Requirement | Security function | Initial evidence plan (not execution status) |
 |---|---|---|
 | SFR-01 | Session authentication and revocation | T01–T12, M07/M11/M12 |
 | SFR-02 | Workload authentication and scoped authorization | M03–M06/M18 |
@@ -41,4 +43,4 @@ The protected asset is the synthetic confirmation-view data for each demo custom
 | SFR-06 | Fail-closed dependency and resource handling | M13/M14/M21/M22 |
 | SFR-07 | Secure configuration and supply-chain evidence | G1, M19/M23 |
 
-All implementation evidence remains PLANNED until the corresponding test is executed against the implemented service version. This draft does not assign assurance components, claim a certification level, or prove compliance with 757-П, ГОСТ or any regulator.
+The planned test identifiers above were the design-time mapping. Their current results must be read from the verification record, including PARTIAL and NOT RUN gates. This draft does not assign assurance components, claim a certification level, or prove compliance with 757-П, ГОСТ or any regulator.

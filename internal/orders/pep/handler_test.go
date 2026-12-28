@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	authzv1 "example.com/authorization-service/gen/authz/v1"
-	"example.com/authorization-service/internal/orders/audit"
-	"example.com/authorization-service/internal/orders/repository"
-	"example.com/authorization-service/internal/platform/secureid"
-	pepsdk "example.com/authorization-service/sdk/pep"
+	authzv1 "github.com/sirdont0/order-confirmation-authorization/gen/authz/v1"
+	"github.com/sirdont0/order-confirmation-authorization/internal/orders/audit"
+	"github.com/sirdont0/order-confirmation-authorization/internal/orders/repository"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/secureid"
+	pepsdk "github.com/sirdont0/order-confirmation-authorization/sdk/pep"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

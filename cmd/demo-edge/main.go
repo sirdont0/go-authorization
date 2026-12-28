@@ -13,10 +13,10 @@ import (
 	"syscall"
 	"time"
 
-	"example.com/authorization-service/internal/edge"
-	"example.com/authorization-service/internal/platform/config"
-	"example.com/authorization-service/internal/platform/timing"
-	"example.com/authorization-service/internal/platform/tlsutil"
+	"github.com/sirdont0/order-confirmation-authorization/internal/edge"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/config"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/timing"
+	"github.com/sirdont0/order-confirmation-authorization/internal/platform/tlsutil"
 )
 
 func main() {
