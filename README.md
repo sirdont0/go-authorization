@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/sirdont0/go-authorization/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sirdont0/go-authorization/actions/workflows/ci.yml)
 
-Учебный Go-сервис: **аутентифицированный клиент может открыть экран подтверждения только своего поручения**. Сценарий опирается на пункты 1.10–1.11 Положения Банка России № 757-П.
+Go-сервис авторизации: **клиент может открыть экран подтверждения только своего поручения**. Сервер проверяет сессию и право доступа к объекту.
 
-> **Статус:** учебный локальный стенд. Три сценария задания проверены на синтетических данных. Расширенные проверки безопасности и производительности закрыты частично. Это не промышленный сервис авторизации и не подтверждение нормативного соответствия или сертификации.
+> **Границы:** проверен локальный сценарий с синтетическими данными. Расширенные проверки безопасности и производительности закрыты частично. Промышленная эксплуатация и соответствие нормативным требованиям не подтверждены.
 
 ## Обзор модуля
 
@@ -16,7 +16,7 @@
 
 **Модули:** Go Authorization · [Go MPC Signing](https://github.com/sirdont0/go-mpc-signing) · [Go Sepolia Ledger](https://github.com/sirdont0/go-sepolia-ledger)
 
-## Assignment scope
+## Supported Workflow
 
 - Two pre-registered synthetic clients: `client-a` and `client-b`.
 - Each client has one synthetic order.
@@ -31,7 +31,7 @@
 | Request without a valid session | `401`, no protected DTO | `make test-e2e` |
 | A reads B or B reads A | `404`, same external response as an unknown order | `make test-e2e`, `make test-authorization-mutations` |
 
-The assignment boundary and the exact applicability decisions for 757-P are documented in [Acceptance and regulatory mapping](docs/ACCEPTANCE.md). The detailed test results and open findings are in [Verification](docs/VERIFICATION.md).
+The supported workflow and applicability of 757-P are documented in [Acceptance and regulatory mapping](docs/ACCEPTANCE.md). Test results and open findings are in [Verification](docs/VERIFICATION.md).
 
 ## Architecture
 
@@ -92,7 +92,7 @@ The synthetic users are `client-a` and `client-b`; their generated passwords are
 | Command | Purpose |
 |---|---|
 | `make check` | Pinned tool versions, contracts, formatting, vet, unit/race tests, build, SAST/SCA, secret scan, Trivy, SBOM, and negative tool fixtures |
-| `make verify-local` | `make check` plus PostgreSQL integration, database TLS, assignment E2E/audit correlation, and live SDK workload tests |
+| `make verify-local` | `make check` plus PostgreSQL integration, database TLS, end-to-end audit correlation, and live SDK workload tests |
 | `make test-backup-restore` | Disposable database backup/restore and session rollback protection |
 | `make test-resilience` | PDP/DB outage, fail-closed behavior, and recovery drill |
 | `make test-authorization-mutations` | Confirms that PDP and PEP owner-check mutations are detected |
@@ -100,14 +100,14 @@ The synthetic users are `client-a` and `client-b`; their generated passwords are
 | `make fuzz` | Bounded fuzz runs for six security-sensitive parsers/boundaries |
 | `make docs-check` | Checks local Markdown targets and heading anchors |
 
-GitHub Actions runs `make verify-local` on pushes and pull requests targeting `main`. This includes the source security pipeline, documentation-link checks, PostgreSQL integration, DB TLS, assignment E2E/audit reconciliation, and the live SDK workload checks. Longer load, fuzz, DAST, and operational drills are documented separately; they are not all run on every push.
+GitHub Actions runs `make verify` on pushes and pull requests targeting `main`. This includes the source security pipeline, documentation-link checks, PostgreSQL integration, DB TLS, end-to-end audit reconciliation, and live SDK workload checks. Longer load, fuzz, DAST, and operational drills are documented separately.
 
 ## Documentation
 
 | Document | Purpose |
 |---|---|
-| [Original assignment, variant 1](docs/ORIGINAL_ASSIGNMENT.md) | Source requirements for the authorization exercise; variants 2 and 3 are not claimed by this repository |
-| [Assignment acceptance](docs/ACCEPTANCE.md) | Original task scope, applicability of clauses 1.10–1.11, and the three acceptance scenarios |
+| [Source requirements](docs/ORIGINAL_ASSIGNMENT.md) | Requirements for the authorization workflow |
+| [Acceptance criteria](docs/ACCEPTANCE.md) | Supported workflow, applicability of clauses 1.10–1.11, and three verification scenarios |
 | [Implementation history](docs/IMPLEMENTATION_HISTORY.md) | G0–G12 objectives, constraints, design choices, alternatives, tests, results, and remaining work |
 | [Verification report](docs/VERIFICATION.md) | Reproducible commands, measured results, security findings, and open gates |
 | [Evidence index](docs/evidence/README.md) | Sanitized summaries safe to keep in the repository; raw local evidence stays ignored |
@@ -135,7 +135,7 @@ GitHub Actions runs `make verify-local` on pushes and pull requests targeting `m
 
 ## Regulatory and production boundary
 
-The exercise uses the fictional NFO and standard protection level stated in the assignment. It does not establish that a real company is an NFO of a particular type, that 152-FZ/187-FZ/СКЗИ requirements apply, or that the service meets all of 757-P. Clause 1.10.2 is relevant to the authentication/authorization function; integration-specific biometric/ESIA requirements are not implemented. Clause 1.11 logging is only partially represented: the demo records actor/action/outcome/correlation and trusted source IP, but not a complete device identity or production-grade immutable retention.
+The reference scenario models a fictional non-bank financial organization at the standard protection level. It does not establish that a real company is an NFO of a particular type, that 152-FZ/187-FZ/СКЗИ requirements apply, or that the service meets all of 757-P. Clause 1.10.2 is relevant to the authentication/authorization function; integration-specific biometric/ESIA requirements are not implemented. Clause 1.11 logging is only partially represented: the service records actor/action/outcome/correlation and trusted source IP, but not a complete device identity or production-grade immutable retention.
 
 As of 28 December 2026, the changes in Bank of Russia Directive 7219-U are scheduled to take effect on 1 January 2027. The project records that future delta separately; it does not treat future-effective wording as already in force. See [ACCEPTANCE](docs/ACCEPTANCE.md) and [REGULATORY](REGULATORY.md).
 
