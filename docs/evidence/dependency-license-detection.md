@@ -10,6 +10,10 @@ cyclonedx-gomod mod -licenses -test -json -output evidence/go.mod.cdx.json .
 
 The detected identifiers are stored in CycloneDX `evidence.licenses`, not asserted as definitive legal conclusions. The scan covers the 12 external modules in the current Go package graph (runtime and test imports). `go list -m all` resolves 51 module-graph entries including the root module; this artifact does **not** constitute a manual license review of every resolved/transitive module.
 
+## Published CycloneDX artifact
+
+A sanitized CycloneDX JSON export is published as [go.mod.cdx.json](go.mod.cdx.json). It was generated after source commit `0bbbb318a6374f8190c9dad54e89161422e8b95b` with `-licenses -test`; it contains 12 external package-graph components and license evidence. The root module has no detected license because this private repository has no `LICENSE` file.
+
 ## Detected licenses
 
 | Module | Version | Detected license |

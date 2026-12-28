@@ -15,5 +15,6 @@
 | [Post-group-commit 30-minute soak](post-group-commit-soak-100-rps-20261228.json) | 100 RPS × 1800 s, 180000/180000 completed, p95 16.07 ms, p99 18.62 ms, 0 dropped; 4 дополнительных 401 на границе 30-minute session TTL описаны в verification report | `scripts/load-local.py` + edge/PDP/PEP timing endpoints |
 | [Post-soak full-history audit correlation](audit-correlation-post-soak-20261228.json) | 629897 PEP events, 629055 correlated, 0 unexplained PDP rows; 16 legacy unmatched fixture rows классифицированы отдельно | `scripts/audit-check.py` |
 | [Dependency license detection](dependency-license-detection.md) | Предварительная CycloneDX license detection для 12 external package-graph components; полный transitive legal review остаётся открытым | `make sbom` (`cyclonedx-gomod -licenses -test`) |
+| [CycloneDX SBOM](go.mod.cdx.json) | 12 external package-graph components с license evidence; root module не имеет опубликованной лицензии | `make sbom` на source commit `0bbbb318` |
 
 Сводки намеренно не содержат credentials, client tokens, private keys, raw network captures, host-specific paths или персональные данные. Для новых прогонов обновляйте summary только после проверки соответствующего локального evidence и сохраняйте исходные raw artifacts вне Git.

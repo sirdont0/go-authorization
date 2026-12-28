@@ -1,0 +1,445 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:2549d6a8-416e-4b66-a98c-b047abcb082a",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-28T22:18:55+03:00",
+    "tools": [
+      {
+        "vendor": "CycloneDX",
+        "name": "cyclonedx-gomod",
+        "version": "v1.12.0",
+        "hashes": [
+          {
+            "alg": "MD5",
+            "content": "cc397a5c08a86e2032d22a0e66629052"
+          },
+          {
+            "alg": "SHA-1",
+            "content": "91295f0671ba1d8c467ef2b2c2fcaaa678f26f1c"
+          },
+          {
+            "alg": "SHA-256",
+            "content": "3060c2b88130b4c52dcd36f5c36c3ed12fcecba6abcdc3c1df9ebd9ae4f9f964"
+          },
+          {
+            "alg": "SHA-384",
+            "content": "3f643f62a497da7cc1bb9a16461cbb28e400560b44938415d4f13ab93f414d50c1fa17db72c7dc40145c2e52629df8e1"
+          },
+          {
+            "alg": "SHA-512",
+            "content": "880380aa89bfb3947fbb74f4af3efe85c6e0b25b189a6c60efdfac9de5cced9decd30f43a69687dcd95c338ef0554a6e87a101e14c714f434abc99914283919d"
+          }
+        ],
+        "externalReferences": [
+          {
+            "url": "https://github.com/CycloneDX/cyclonedx-gomod",
+            "type": "vcs"
+          },
+          {
+            "url": "https://cyclonedx.org",
+            "type": "website"
+          }
+        ]
+      }
+    ],
+    "component": {
+      "bom-ref": "pkg:golang/github.com/sirdont0/order-confirmation-authorization@v0.0.0-20261228191729-0bbbb318a637?type=module",
+      "type": "application",
+      "name": "github.com/sirdont0/order-confirmation-authorization",
+      "version": "v0.0.0-20261228191729-0bbbb318a637",
+      "purl": "pkg:golang/github.com/sirdont0/order-confirmation-authorization@v0.0.0-20261228191729-0bbbb318a637?goarch=arm64\u0026goos=darwin\u0026type=module",
+      "externalReferences": [
+        {
+          "url": "https://github.com/sirdont0/order-confirmation-authorization",
+          "type": "vcs"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "bom-ref": "pkg:golang/github.com/jackc/pgpassfile@v1.0.0?type=module",
+      "type": "library",
+      "name": "github.com/jackc/pgpassfile",
+      "version": "v1.0.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ffa1e6ab2d774acdb30aaeb655d346f2d335c1c867f338d218e049ea2729b083"
+        }
+      ],
+      "purl": "pkg:golang/github.com/jackc/pgpassfile@v1.0.0?goarch=arm64\u0026goos=darwin\u0026type=module",
+      "externalReferences": [
+        {
+          "url": "https://github.com/jackc/pgpassfile",
+          "type": "vcs"
+        }
+      ],
+      "evidence": {
+        "licenses": [
+          {
+            "license": {
+              "id": "MIT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:golang/github.com/jackc/pgservicefile@v0.0.0-20240606120523-5a60cdf6a761?type=module",
+      "type": "library",
+      "name": "github.com/jackc/pgservicefile",
+      "version": "v0.0.0-20240606120523-5a60cdf6a761",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "882127a287bb525c0e418a4a16105a6cf322e1a3407e83833c414d8809c2971a"
+        }
+      ],
+      "purl": "pkg:golang/github.com/jackc/pgservicefile@v0.0.0-20240606120523-5a60cdf6a761?goarch=arm64\u0026goos=darwin\u0026type=module",
+      "externalReferences": [
+        {
+          "url": "https://github.com/jackc/pgservicefile",
+          "type": "vcs"
+        }
+      ],
+      "evidence": {
+        "licenses": [
+          {
+            "license": {
+              "id": "MIT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:golang/github.com/jackc/pgx/v5@v5.14.0?type=module",
+      "type": "library",
+      "name": "github.com/jackc/pgx/v5",
+      "version": "v5.14.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "954072904b63aee2027472e50ac49aa0ec055c095f1305bcb8556de03c767c2b"
+        }
+      ],
+      "purl": "pkg:golang/github.com/jackc/pgx/v5@v5.14.0?goarch=arm64\u0026goos=darwin\u0026type=module",
+      "externalReferences": [
+        {
+          "url": "https://github.com/jackc/pgx",
+          "type": "vcs"
+        }
+      ],
+      "evidence": {
+        "licenses": [
+          {
+            "license": {
+              "id": "MIT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:golang/github.com/jackc/puddle/v2@v2.2.4?type=module",
+      "type": "library",
+      "name": "github.com/jackc/puddle/v2",
+      "version": "v2.2.4",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "37a333e84181f432f46f3dce11fc49edea0ea634479e78e93a1f86f246cba06f"
+        }
+      ],
+      "purl": "pkg:golang/github.com/jackc/puddle/v2@v2.2.4?goarch=arm64\u0026goos=darwin\u0026type=module",
+      "externalReferences": [
+        {
+          "url": "https://github.com/jackc/puddle",
+          "type": "vcs"
+        }
+      ],
+      "evidence": {
+        "licenses": [
+          {
+            "license": {
+              "id": "MIT"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:golang/golang.org/x/crypto@v0.62.0?type=module",
+      "type": "library",
+      "name": "golang.org/x/crypto",
+      "version": "v0.62.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7e77c119e0d333b00b798a28f3c55b024b2829f5ac70e6c23a252f22601bc19a"
+        }
+      ],
+      "purl": "pkg:golang/golang.org/x/crypto@v0.62.0?goarch=arm64\u0026goos=darwin\u0026type=module",
+      "evidence": {
+        "licenses": [
+          {
+            "license": {
+              "id": "BSD-3-Clause"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:golang/golang.org/x/net@v0.65.0?type=module",
+      "type": "library",
+      "name": "golang.org/x/net",
+      "version": "v0.65.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "36264af795325a93d221e655b25e47db3f9af2a2246dd82a5b4164940d81a66c"
+        }
+      ],
+      "purl": "pkg:golang/golang.org/x/net@v0.65.0?goarch=arm64\u0026goos=darwin\u0026type=module",
+      "evidence": {
+        "licenses": [
+          {
+            "license": {
+              "id": "BSD-3-Clause"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:golang/golang.org/x/sync@v0.25.0?type=module",
+      "type": "library",
+      "name": "golang.org/x/sync",
+      "version": "v0.25.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "7499e27ebd27315f3f4819c1bdda387921869eb7373b8145c7a22abed2dc991b"
+        }
+      ],
+      "purl": "pkg:golang/golang.org/x/sync@v0.25.0?goarch=arm64\u0026goos=darwin\u0026type=module",
+      "evidence": {
+        "licenses": [
+          {
+            "license": {
+              "id": "BSD-3-Clause"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:golang/golang.org/x/sys@v0.51.0?type=module",
+      "type": "library",
+      "name": "golang.org/x/sys",
+      "version": "v0.51.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1a241b239488b0f2ba8a3bc76c425371c1df569bb535e50ece4d88d288e453fb"
+        }
+      ],
+      "purl": "pkg:golang/golang.org/x/sys@v0.51.0?goarch=arm64\u0026goos=darwin\u0026type=module",
+      "evidence": {
+        "licenses": [
+          {
+            "license": {
+              "id": "BSD-3-Clause"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:golang/golang.org/x/text@v0.45.0?type=module",
+      "type": "library",
+      "name": "golang.org/x/text",
+      "version": "v0.45.0",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "72577b6d5065465e74cb73f4c64f2c247c30246ad5f70d4d976741255f521efb"
+        }
+      ],
+      "purl": "pkg:golang/golang.org/x/text@v0.45.0?goarch=arm64\u0026goos=darwin\u0026type=module",
+      "evidence": {
+        "licenses": [
+          {
+            "license": {
+              "id": "BSD-3-Clause"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:golang/google.golang.org/genproto/googleapis/rpc@v0.0.0-20260817212433-ac3dfec99bb1?type=module",
+      "type": "library",
+      "name": "google.golang.org/genproto/googleapis/rpc",
+      "version": "v0.0.0-20260817212433-ac3dfec99bb1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bad9aa894cd900420d6cb991c80b754235643322d0fa5bc8c02a4b681d6b65fc"
+        }
+      ],
+      "purl": "pkg:golang/google.golang.org/genproto/googleapis/rpc@v0.0.0-20260817212433-ac3dfec99bb1?goarch=arm64\u0026goos=darwin\u0026type=module",
+      "evidence": {
+        "licenses": [
+          {
+            "license": {
+              "id": "Apache-2.0"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:golang/google.golang.org/grpc@v1.85.1?type=module",
+      "type": "library",
+      "name": "google.golang.org/grpc",
+      "version": "v1.85.1",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2abdd8010594467dbeb35310d4fd9511f6d40080f6b139ce0727e0b2294bd738"
+        }
+      ],
+      "purl": "pkg:golang/google.golang.org/grpc@v1.85.1?goarch=arm64\u0026goos=darwin\u0026type=module",
+      "evidence": {
+        "licenses": [
+          {
+            "license": {
+              "id": "Apache-2.0"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "bom-ref": "pkg:golang/google.golang.org/protobuf@v1.36.12?type=module",
+      "type": "library",
+      "name": "google.golang.org/protobuf",
+      "version": "v1.36.12",
+      "scope": "required",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a4938a0c33b279712b52ba028a11407792d0bb05c14a9567286ae3e68fdfc317"
+        }
+      ],
+      "purl": "pkg:golang/google.golang.org/protobuf@v1.36.12?goarch=arm64\u0026goos=darwin\u0026type=module",
+      "evidence": {
+        "licenses": [
+          {
+            "license": {
+              "id": "BSD-3-Clause"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "pkg:golang/github.com/sirdont0/order-confirmation-authorization@v0.0.0-20261228191729-0bbbb318a637?type=module",
+      "dependsOn": [
+        "pkg:golang/github.com/jackc/pgx/v5@v5.14.0?type=module",
+        "pkg:golang/golang.org/x/crypto@v0.62.0?type=module",
+        "pkg:golang/google.golang.org/grpc@v1.85.1?type=module",
+        "pkg:golang/google.golang.org/protobuf@v1.36.12?type=module"
+      ]
+    },
+    {
+      "ref": "pkg:golang/github.com/jackc/pgpassfile@v1.0.0?type=module"
+    },
+    {
+      "ref": "pkg:golang/github.com/jackc/pgservicefile@v0.0.0-20240606120523-5a60cdf6a761?type=module"
+    },
+    {
+      "ref": "pkg:golang/github.com/jackc/pgx/v5@v5.14.0?type=module",
+      "dependsOn": [
+        "pkg:golang/github.com/jackc/pgpassfile@v1.0.0?type=module",
+        "pkg:golang/github.com/jackc/pgservicefile@v0.0.0-20240606120523-5a60cdf6a761?type=module",
+        "pkg:golang/github.com/jackc/puddle/v2@v2.2.4?type=module",
+        "pkg:golang/golang.org/x/sync@v0.25.0?type=module",
+        "pkg:golang/golang.org/x/text@v0.45.0?type=module"
+      ]
+    },
+    {
+      "ref": "pkg:golang/github.com/jackc/puddle/v2@v2.2.4?type=module",
+      "dependsOn": [
+        "pkg:golang/golang.org/x/sync@v0.25.0?type=module"
+      ]
+    },
+    {
+      "ref": "pkg:golang/golang.org/x/crypto@v0.62.0?type=module",
+      "dependsOn": [
+        "pkg:golang/golang.org/x/net@v0.65.0?type=module",
+        "pkg:golang/golang.org/x/sys@v0.51.0?type=module",
+        "pkg:golang/golang.org/x/text@v0.45.0?type=module"
+      ]
+    },
+    {
+      "ref": "pkg:golang/golang.org/x/net@v0.65.0?type=module",
+      "dependsOn": [
+        "pkg:golang/golang.org/x/crypto@v0.62.0?type=module",
+        "pkg:golang/golang.org/x/sys@v0.51.0?type=module",
+        "pkg:golang/golang.org/x/text@v0.45.0?type=module"
+      ]
+    },
+    {
+      "ref": "pkg:golang/golang.org/x/sync@v0.25.0?type=module"
+    },
+    {
+      "ref": "pkg:golang/golang.org/x/sys@v0.51.0?type=module"
+    },
+    {
+      "ref": "pkg:golang/golang.org/x/text@v0.45.0?type=module",
+      "dependsOn": [
+        "pkg:golang/golang.org/x/sync@v0.25.0?type=module"
+      ]
+    },
+    {
+      "ref": "pkg:golang/google.golang.org/genproto/googleapis/rpc@v0.0.0-20260817212433-ac3dfec99bb1?type=module",
+      "dependsOn": [
+        "pkg:golang/google.golang.org/protobuf@v1.36.12?type=module"
+      ]
+    },
+    {
+      "ref": "pkg:golang/google.golang.org/grpc@v1.85.1?type=module",
+      "dependsOn": [
+        "pkg:golang/golang.org/x/net@v0.65.0?type=module",
+        "pkg:golang/golang.org/x/sync@v0.25.0?type=module",
+        "pkg:golang/golang.org/x/sys@v0.51.0?type=module",
+        "pkg:golang/golang.org/x/text@v0.45.0?type=module",
+        "pkg:golang/google.golang.org/genproto/googleapis/rpc@v0.0.0-20260817212433-ac3dfec99bb1?type=module",
+        "pkg:golang/google.golang.org/protobuf@v1.36.12?type=module"
+      ]
+    },
+    {
+      "ref": "pkg:golang/google.golang.org/protobuf@v1.36.12?type=module"
+    }
+  ]
+}
