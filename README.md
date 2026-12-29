@@ -12,7 +12,7 @@ Go-сервис авторизации: **клиент может открыть
 | --- | --- |
 | Запуск | `make tools`, затем `make run` |
 | Проверка | `make verify` при запущенном локальном стенде |
-| Документация | [Спецификация](SPEC.md) · [Указатель](docs/README.md) |
+| Документация | [Короткая инструкция для проверки](docs/SUBMISSION.md) · [Спецификация](SPEC.md) · [Указатель](docs/README.md) |
 
 **Модули:** Go Authorization · [Go MPC Signing](https://github.com/sirdont0/go-mpc-signing) · [Go Sepolia Ledger](https://github.com/sirdont0/go-sepolia-ledger)
 
@@ -135,7 +135,7 @@ GitHub Actions runs `make verify` on pushes and pull requests targeting `main`. 
 
 ## Regulatory and production boundary
 
-The reference scenario models a fictional non-bank financial organization at the standard protection level. It does not establish that a real company is an NFO of a particular type, that 152-FZ/187-FZ/СКЗИ requirements apply, or that the service meets all of 757-P. Clause 1.10.2 is relevant to the authentication/authorization function; integration-specific biometric/ESIA requirements are not implemented. Clause 1.11 logging is only partially represented: the service records actor/action/outcome/correlation and trusted source IP, but not a complete device identity or production-grade immutable retention.
+The reference scenario models a fictional non-bank financial organization at the standard protection level. It does not establish that a real company is an NFO of a particular type, that 152-FZ/187-FZ/СКЗИ requirements apply, or that the service meets all of 757-P. Clause 1.10 covers the authentication/authorization workflow; the conditional biometric/ESIA measures in clause 1.10.2 do not apply to this setup. Clause 1.11 logging is only partially represented: the service records actor/action/outcome/correlation and trusted source IP, but not a complete device identity or production-grade immutable retention.
 
 As of 28 December 2026, the changes in Bank of Russia Directive 7219-U are scheduled to take effect on 1 January 2027. The project records that future delta separately; it does not treat future-effective wording as already in force. See [ACCEPTANCE](docs/ACCEPTANCE.md) and [REGULATORY](REGULATORY.md).
 
